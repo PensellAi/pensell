@@ -740,7 +740,7 @@ async function planOpen(cid,name,role){const m=S.mode==='app'?S.month:today().sl
   S.edit={kind:'plan',id,cid,name,m,raw:X,data,lead,canEdit,day:null,confirmAuto:false,role:role||''};planSheet()}
 function readPlan(){const E=S.edit,X=E.data;if(!E.canEdit)return;PLAN_Q.forEach(([k])=>{const el=document.getElementById('pf_'+k);if(el)X.form[k]=el.value});
   X.shoots.forEach((s,i)=>{const d=document.getElementById('ps_d_'+i),n=document.getElementById('ps_n_'+i);if(d)s.date=d.value;if(n)s.n=+n.value||0});
-  if(E.day)(X.items[E.day]||[]).forEach((it,i)=>{const el=document.getElementById('pi_'+i);if(el)it.idea=el.value})}
+  if(E.day)(X.items[E.day]||[]).forEach((it,i)=>{const el=document.getElementById('pi_'+i);if(el)it.idea=el.value;const z=document.getElementById('pdz_'+i);if(z){const t=z.value.trim();if(t)it.dz=t.slice(0,2000);else delete it.dz}})}
 // البوست الكامل لليوم في الخطة: الشغل والكابشن والإعلان ورسالة الموديريتور وحالته
 const plPost=(cid,d)=>(S.reqs||[]).filter(x=>x.type==='pl'&&x.cid===cid&&x.due===d&&x.status!=='rejected').sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0))[0]||null;
 const plStage=P=>!P?null:P.pubAt?['اتنشر ✓','#1E9E4A']:P.status==='done'?['اتعتمد · لسه ما اتنشرش','#7CCB7E']:P.status==='review'?['اتسلّم · مستني المراجعة','#7CCB7E']:P.status==='changes'?['عليه تعديل','#8E1B1B']:['مطلوب من الكريتور','#E8B400'];
@@ -778,7 +778,7 @@ function planSheet(){const E=S.edit,X=E.data,R0=E.raw,sent=R0?.status==='sent',s
   const shootD=new Set(X.shoots.map(s=>s.date));
   const cell=d=>{const its=X.items[d]||[],fri=isFri(d),on=E.day===d;return `<button data-act="plDay" data-d="${d}" class="pl-cell${fri?' fri':''}${on?' on':''}${d===today()?' today':''}"><span class="pl-n">${+d.slice(8)}${shootD.has(d)?' 📷':''}${(()=>{const P=its.length&&plPost(E.cid,d);return P?`<b style="color:${plStage(P)[1]}">${P.pubAt?' ✓':' •'}</b>`:''})()}</span><span class="pl-dots">${its.slice(0,6).map(i=>`<i style="background:${plC(i.t)}" title="${h(plN(i.t))}">${plL(i.t)}</i>`).join('')}${its.length>6?`<i style="background:#555">+</i>`:''}</span></button>`};
   const dayEd=E.day?(()=>{const its=X.items[E.day]||[];return `<div class="panel stack" style="gap:8px;margin-top:10px;border-color:var(--accent)"><div class="row between"><b>${dLong(E.day)}</b><button class="x" data-act="plDay" data-d="${E.day}" aria-label="قفل">✕</button></div>
-     ${its.map((it,i)=>`<div class="r" style="display:flex;gap:6px;align-items:center"><span class="pl-tag" style="background:${plC(it.t)}">${h(plN(it.t))}</span><input id="pi_${i}" value="${h(it.idea||'')}" placeholder="الفكرة في سطر" ${ed?'':'disabled'} style="flex:1">${ed?`<button class="x" data-act="plRm" data-i="${i}" aria-label="شيل">−</button>`:''}</div>`).join('')||'<div class="small muted">مفيش حاجة في اليوم ده.</div>'}
+     ${its.map((it,i)=>`<div class="r" style="display:flex;gap:6px;align-items:center"><span class="pl-tag" style="background:${plC(it.t)}">${h(plN(it.t))}</span><input id="pi_${i}" value="${h(it.idea||'')}" placeholder="الفكرة في سطر" ${ed?'':'disabled'} style="flex:1">${ed?`<button class="x" data-act="plRm" data-i="${i}" aria-label="شيل">−</button>`:''}</div>${plIsDz(it.t)?(()=>{const R=(S.reqs||[]).find(r=>r.id===dzId(E.id,it.id));return (ed||it.dz?`<textarea id="pdz_${i}" rows="2" placeholder="🎨 دايركشن للديزاينر (اختياري): لو كتبته، الديزاين بيتبعت للديزاينر لوحده بعد اعتماد الخطة" ${ed?'':'disabled'} style="font-size:13px">${h(it.dz||'')}</textarea>`:'')+(R?`<div class="small" style="margin-top:-4px">🎨 اتبعت للديزاينر ${h(R.toName||'')} · <span class="pill ${(RQ_S[R.status]||RQ_S.pending)[1]}">${(RQ_S[R.status]||RQ_S.pending)[0]}</span> <button class="linkbtn" data-act="rqOpen" data-id="${R.id}">افتح</button></div>`:it.dz&&E.raw?.tk?'<div class="small muted" style="margin-top:-4px">🎨 هيتبعت للديزاينر لما الخطة تتعتمد تاني</div>':'')})():''}`).join('')||'<div class="small muted">مفيش حاجة في اليوم ده.</div>'}
      ${ed&&!its.length?`<div class="chips">${PL_T.map(([t,c,,nm])=>`<button class="chip" data-act="plAdd" data-t="${t}" style="border-color:${c};color:${c}">+ ${nm}</button>`).join('')}</div>`:''}${its.length?postBox(E.cid,E.day):''}${planDayActs(E,E.day)}</div>`})():'';
   openSheet(`<div class="sheet-h"><h3>خطة ${mName(E.m)} · ${h(E.name)}</h3><button class="x" data-act="close" aria-label="قفل">✕</button></div>
    <div class="stack" style="gap:12px">${E.role==='كريتور'?`<div class="notice" style="margin:0">👇 دوس على أي يوم عشان ترفع البوست، أو تطلب ديزاين أو مونتاج أو تصوير أو تمويل.</div>`:''}
@@ -1261,7 +1261,25 @@ async function plToTasks(E){const X=E.data,m=E.m,cid=E.cid,A=S.asg?.[cid],c=cli(
   for(const r of ex)if(!want[r.id]&&r.due>=td&&r.status==='todo'&&!r.dlvAt){ops.push(b=>b.delete(db.doc('reqs/'+r.id)));del++}
   for(let i=0;i<ops.length;i+=400){const bt=db.batch();ops.slice(i,i+400).forEach(f=>f(bt));await bt.commit()}
   return{add,upd,del}}
-const plSig=items=>hashStr(JSON.stringify(Object.keys(items||{}).sort().map(d=>[d,(items[d]||[]).map(i=>[i.id,i.t,i.idea||''])])));
+// ديزاين الخطة: البوست اللي فيه دايركشن بيتبعت للديزاينر لوحده بعد الاعتماد
+const plIsDz=t=>['ديزاين','كيرزل','بوست'].includes(t);
+const dzId=(pid,iid)=>'dz'+hid(pid+'|'+iid);
+async function plDzSync(E){const X=E.data,m=E.m,cid=E.cid,A=S.asg?.[cid],pid=E.id,td=today(),me=S.me,nm=me?.name||(S.fin?'الإدارة':'التيم ليدر'),TS=firebase.firestore.FieldValue.serverTimestamp();if(!A)return{add:0,upd:0,del:0};
+  const em=id=>cleanEmail(rqPerson(id)?.email||emp(id)?.email||''),want={};
+  for(const d of monDays(m)){if(d<td)continue;const dg=segAt(dSegs(A),+d.slice(8))?.e;if(!dg)continue;
+    for(const it of X.items[d]||[]){if(!plIsDz(it.t)||!(it.dz||'').trim())continue;const id=dzId(pid,it.id);
+      if((S.reqs||[]).some(r=>r.id!==id&&r.type==='design'&&r.cid===cid&&r.pday===d&&r.status!=='rejected'))continue;
+      let due=prevWD(d);if(due<td)due=td;
+      want[id]={cid,cname:clName(cid)||E.name||'',month:due.slice(0,7),type:'design',title:(plN(plCT(it.t))+(it.idea?' · '+it.idea:'')).slice(0,140),desc:it.dz.trim(),to:dg,toName:emp(dg)?.name||rqPerson(dg)?.name||'',toEmail:em(dg),due,pday:d,dl:calcDL('design',due),pl:pid,pli:it.id}}}
+  const ex=(S.reqs||[]).filter(r=>r.pl===pid&&r.type==='design'&&String(r.id).startsWith('dz')),bt=db.batch();let add=0,upd=0,del=0;const newTo=new Set();
+  for(const[id,w]of Object.entries(want)){if(!w.toEmail)continue;const r=(S.reqs||[]).find(x=>x.id===id);
+    if(!r){bt.set(db.doc('reqs/'+id),{...w,by:me?.id||'',byName:nm,byEmail:meEmail(),refs:[],links:[],status:'todo',see:[w.toEmail],at:TS,apBy:nm});add++;newTo.add(w.toEmail)}
+    else if(OPEN_ST.includes(r.status)&&!r.dlvAt){const ch={};for(const k of ['title','desc','to','toName','toEmail','due','pday','dl'])if(JSON.stringify(r[k]??null)!==JSON.stringify(w[k]??null))ch[k]=w[k];if(ch.toEmail)ch.see=[...new Set([...(r.see||[]),w.toEmail])];if(Object.keys(ch).length){bt.update(db.doc('reqs/'+id),ch);upd++}}}
+  for(const r of ex)if(!want[r.id]&&(r.pday||r.due)>=td&&r.status==='todo'&&!r.dlvAt){bt.delete(db.doc('reqs/'+r.id));del++}
+  if(add+upd+del)await bt.commit();
+  for(const to of newTo){const n=Object.values(want).filter(w=>w.toEmail===to&&!(S.reqs||[]).some(r=>r.id===dzId(pid,w.pli))).length;notifyTo([to],`🎨 ديزاين جديد من خطة ${E.name||''} (${n})، شوفه في «صفحتي»`)}
+  return{add,upd,del}}
+const plSig=items=>hashStr(JSON.stringify(Object.keys(items||{}).sort().map(d=>[d,(items[d]||[]).map(i=>[i.id,i.t,i.idea||'',...(i.dz?[i.dz]:[])])])));
 // لوحة مهام يوم معيّن لكل التيم (للمدير والتيم ليدر)
 function dayBoard(D,opts={}){const L=(S.reqs||[]).filter(r=>r.status!=='rejected'&&(r.due===D||(opts.over&&r.due<D&&OPEN_ST.includes(r.status)&&r.due>=prevWD(prevWD(D)))));
   if(!L.length)return `<p class="small muted" style="margin:0">مفيش مهام ${D===today()?'النهارده':'لليوم ده'}.</p>`;
@@ -2857,7 +2875,7 @@ document.addEventListener('click',async e=>{
   if(a==='plSave'){readPlan();const E=S.edit,X=E.data,send=b.dataset.s==='sent';b.disabled=true;
     const doc={cid:E.cid,cname:E.name,month:E.m,form:X.form,items:X.items,shoots:X.shoots.filter(x=>x.date),q:X.q,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),by:S.me?.name||(S.fin?'الإدارة':'التيم ليدر'),status:send||E.raw?.status==='sent'?'sent':'draft'};
     if(send&&!E.raw?.firstSentMs){doc.firstSentAt=firebase.firestore.FieldValue.serverTimestamp();doc.firstSentMs=Date.now();doc.sentBy=doc.by}
-    if(await save(()=>db.doc('plans/'+E.id).set(doc,{merge:true}),send&&E.raw?.status!=='sent'?'الخطة اتسلّمت ✓':'اتحفظت ✓')){E.raw={...(E.raw||{}),...doc,firstSentAt:null};planSheet()}else b.disabled=false;return}
+    if(await save(()=>db.doc('plans/'+E.id).set(doc,{merge:true}),send&&E.raw?.status!=='sent'?'الخطة اتسلّمت ✓':'اتحفظت ✓')){E.raw={...(E.raw||{}),...doc,firstSentAt:null};if(E.raw.tk&&isLead()){try{const z=await plDzSync(E);if(z.add)toast(`اتحفظت ✓ · ${z.add} ديزاين اتبعت للديزاينر`)}catch(e2){console.warn(e2)}}planSheet()}else b.disabled=false;return}
   if(a==='plRate'){const r=+v('pl_rate');if(!r)return toast('اختار التقييم');if(await save(()=>db.doc('plans/'+S.edit.id).set({rating:r,ratedBy:S.me?.name||(S.fin?'الإدارة':'التيم ليدر'),cid:S.edit.cid,month:S.edit.m},{merge:true}),'التقييم اتحفظ ✓')){const first=!S.edit.data.rating;S.edit.data.rating=r;const P=S.plans?.[S.edit.id]||S.edit.data;if(P?.items){db.doc('cdocs/'+S.edit.cid+'_'+S.edit.m+'_plan').set({cid:S.edit.cid,month:S.edit.m,kind:'plan',items:P.items,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(err);if(first)cNote(S.edit.cid,'خطة الشهر جاهزة، تقدر تشوفها من بيزنسي')}}return}
   if(a==='plPdf'){readPlan();const E=S.edit;b.disabled=true;const t=b.textContent;b.textContent='بيجهّز الـ PDF…';const box=document.getElementById('planPaper');if(box)box.outerHTML=planPaper(E);
     try{const X=E.data;await drawDocPdf({title:'خطة الشهر',meta:[E.name,mName(E.m)],qa:PLAN_Q.map(([k,l])=>[l,X.form?.[k]]),rows:monDays(E.m).filter(d=>(X.items?.[d]||[]).length).map(d=>({d:dLong(d),items:X.items[d].map(i=>({n:plN(i.t),c:plC(i.t),idea:i.idea||''}))}))},`خطة ${String(E.name).replace(/[\\/:*?"<>|]/g,'')} ${E.m}.pdf`)}catch(e){console.warn(e);toast('ماقدرتش أعمل PDF، جرّب تاني')}b.disabled=false;b.textContent=t;return}
@@ -2999,7 +3017,7 @@ document.addEventListener('click',async e=>{
   if(a==='rqModDone'){const r=(S.reqs||[]).find(x=>x.id===S.edit?.id);if(!r)return;b.disabled=true;if(await save(()=>db.doc('reqs/'+r.id).update({status:'done',dlvAt:Date.now(),doneDay:today()}),'تمام ✓'))closeSheet();else b.disabled=false;return}
   if(a==='plAp'){readPlan();const E=S.edit;if(!S.asg?.[E.cid])return toast('وزّع الأكونت الأول (مين الكريتور والموديريتور) من تبويب التوزيع');b.disabled=true;const nm=S.me?.name||(S.fin?'الإدارة':'التيم ليدر'),sig=plSig(E.data.items);
     try{await db.doc('plans/'+E.id).set({cid:E.cid,month:E.m,items:E.data.items,form:E.data.form,shoots:E.data.shoots,q:E.data.q,tk:true,apBy:nm,apAt:firebase.firestore.FieldValue.serverTimestamp(),apSig:sig},{merge:true});cleanGenTasks();
-      E.raw={...(E.raw||{}),tk:true,apSig:sig,apBy:nm};toast('الخطة اتعتمدت ✓ ومهامها هتظهر في المتابعة يوم بيوم');planSheet()}catch(e){console.warn(e);toast('ماتعتمدتش، جرّب تاني');b.disabled=false}return}
+      E.raw={...(E.raw||{}),tk:true,apSig:sig,apBy:nm};let dz={add:0,upd:0};try{dz=await plDzSync(E)}catch(e2){console.warn(e2)}toast('الخطة اتعتمدت ✓'+(dz.add?` · ${dz.add} ديزاين اتبعت للديزاينر`:dz.upd?' · الديزاين اتحدث':'')+' ومهامها هتظهر في المتابعة يوم بيوم');planSheet()}catch(e){console.warn(e);toast('ماتعتمدتش، جرّب تاني');b.disabled=false}return}
   if(a==='distOpen')return sheetDist();
   if(a==='distOk'){const tm=S.edit?.d||nextWD(today()),nm=S.me?.name||(S.fin?'الإدارة':'التيم ليدر');b.disabled=true;
     if(await save(()=>db.doc('dist/'+tm).set({d:tm,m:tm.slice(0,7),at:firebase.firestore.FieldValue.serverTimestamp(),atMs:Date.now(),by:nm}),'التوزيع اتأكد ✓')){const to=[...new Set((S.reqs||[]).filter(r=>r.due===tm&&r.status!=='rejected').map(r=>r.toEmail).filter(Boolean))];
