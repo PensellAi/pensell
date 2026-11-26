@@ -342,6 +342,7 @@ const recAmt=r=>r.month===S.month?recTotal(S.recs.find(x=>x.id===r.id)||r):(+r.t
 const allRecs=()=>S.allRecs||S.recs||[];
 const carriedTo=r=>{const Y=allRecs().find(y=>y.clientId===r.clientId&&y.month===nextM(r.month));return Y&&today()>=Y.month+'-25'?Y:null};
 const arrearsOf=X=>allRecs().filter(r=>r.id!==X.id&&r.clientId===X.clientId&&r.status!=='paid'&&nextM(r.month)===X.month&&today()>=X.month+'-25');
+const paidOf=r=>(r.subs||[]).filter(x=>x.k!=='disc').reduce((a,x)=>a+(+x.a||0),0);
 const grandTotal=(X,dp=0)=>recAmt(X)+(dp>24?0:arrearsOf(X).reduce((a,r)=>a+grandTotal(r,dp+1),0));
 const arrearsChain=X=>arrearsOf(X).flatMap(r=>[r,...arrearsChain(r)]);
 const recTotal=r=>Math.max(0,pkgTotal(r)+sumA(r.adds)+adsSum(r)+freeOf(r).reduce((a,f)=>a+(+f.price||0),0)-sumA(r.subs)-(+r.discount||0));
@@ -594,7 +595,7 @@ function recPreview(r){
   if(m.on&&+m.price){const M=+m.price,p={...F.mgmtPct,...(m.pct||{})};for(const k in MG){const a=M*p[k]/100;paid+=a;rows.push([`${MG[k].split(' (')[0]} ${p[k]}%`,a])}for(const x of (m.xt||[]))if(x.e&&+x.pct){const a=M*x.pct/100;paid+=a;rows.push([`${emp(x.e)?.name||'مونتير'} ${x.pct}%`,a])}}
   if(photoOn(r)&&+ph.price){const Ph=+ph.price,p=photoP(ph),many=photoSessions(r).length>=2,pc=many?p.photographer2:p.photographer,pd=many?p.scriptdir2:p.scriptdir;
     [['مصورين '+pc+'%',Ph*pc/100],['إخراج '+pd+'%',Ph*pd/100],['مونتير '+p.editor+'%',Ph*p.editor/100],['سيلز تصوير '+p.sales+'%',Ph*p.sales/100],['شريك التصوير '+(+p.partner||0)+'%',Ph*(+p.partner||0)/100]].forEach(x=>{paid+=x[1];rows.push(x)})}
-  const t=recTotal(r);
+  const t=recTotal(r)+paidOf(r);
   return `<div class="mini">${rows.map(([a,b])=>`<span>${h(a)}</span><span class="num">${money(b)}</span>`).join('')}<span class="tot">للشركة (قبل المرتبات الثابتة)</span><span class="tot num">${money(t-paid)}</span></div>`;
 }
 
@@ -2068,7 +2069,8 @@ function demoBanner(){
   const has=S.emps.some(e=>e.demo)||S.clients.some(c=>c.demo);
   return has&&S.fin?`<div class="notice row between"><span>البيانات اللي جنبها «مثال» تجريبية علشان تشوف الحسابات شغالة. امسحها لما تبدأ تدخل بياناتك.</span><button class="btn sm" data-act="clearDemo">امسح بيانات المثال</button></div>`:'';
 }
-function syncTotals(){if(!S.fin||!S.attLoaded||S.doneM===undefined)return;S.totW??={};for(const r of S.recs){const t=Math.round(recTotal(r));if(r.total!==t&&S.totW[r.id]!==t){S.totW[r.id]=t;db.doc('fin/main').collection('invoices').doc(r.id).update({total:t}).catch(err)}}}
+function syncTotals(){if(!S.fin||!S.attLoaded||S.doneM===undefined)return;S.totW??={};for(const r of S.recs){const t=Math.round(recTotal(r));if(r.total!==t&&S.totW[r.id]!==t){S.totW[r.id]=t;db.doc('fin/main').collection('invoices').doc(r.id).update({total:t}).catch(err)}
+  if(r.status!=='paid'&&!S.totW['p'+r.id]&&paidOf(r)>0&&grandTotal(r)<=0){S.totW['p'+r.id]=1;r.status='paid';db.doc('fin/main').collection('invoices').doc(r.id).update({status:'paid',paidAt:today()}).catch(err)}}}
 function vHome(){syncTotals();
   const C=compute(),unpaid=allRecs().filter(r=>r.status!=='paid'&&!carriedTo(r)&&grandTotal(r)>0).sort((a,b)=>a.month.localeCompare(b.month));
   const byRole={round:0};for(const p of Object.values(C.P)){p.lines.forEach(l=>{const r=l.role||'other';byRole[r]=(byRole[r]||0)+l.amt});byRole.round+=p.round}byRole.sales=(byRole.sales||0)+C.extTotal;
