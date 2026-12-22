@@ -842,8 +842,12 @@ function ofTick(now){requestAnimationFrame(ofTick);const dt=Math.min(.05,(now-OF
 const ofK=()=>(OFX.svg?.clientWidth||OG.VW)/OG.VW;
 function ofCk(){const box=OFX.el?.querySelector('.o2-ck');if(!box)return;const me=S.me;if(!me||S.fin||!OFX.seats[me.id]||S.myLog?.[today()]?.in){box.innerHTML='';return}const s=OFX.seats[me.id],[a,b]=oIso(s.x,s.y),k=ofK();
   box.innerHTML=`<button class="o2-punch" data-act="punch" data-k="in" style="left:${a*k}px;top:${(b-70)*k}px">👆 ابصم حضور</button>`}
-function ofHud(){const el=OFX.el?.querySelector('.o2-hud');if(!el)return;const inT=CALL.key&&CALL.room==='team',ppl=alivePeers('team').map(p=>p.name).filter(Boolean);
-  const html=`<div class="o2-mic ${inT?'on':''}">${inT?`<span>${CALL.muted?'المايك مقفول':'المايك مفتوح · اللي في الكلام بيسمعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح':'🔇 اكتم'}</button><button data-act="callLeave">خروج</button>`:`<span>${ppl.length?'بيتكلموا: '+h(ppl.slice(0,3).join('، '))+(ppl.length>3?' +'+(ppl.length-3):''):'محدش بيتكلم دلوقتي'}</span><button data-act="callJoin" data-room="team">🎙️ ${ppl.length?'ادخل الكلام':'افتح المايك'}</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
+function ofHud(){const el=OFX.el?.querySelector('.o2-hud');if(!el)return;const inT=CALL.key&&CALL.room==='team',ppl=alivePeers('team'),talk=ppl.filter(p=>p.email!==S.email&&!p.quiet).map(p=>p.name).filter(Boolean),n=ppl.length;
+  const html=`<div class="o2-mic ${inT&&!CALL.muted?'on':''}">${inT?`<span>${CALL.muted?(n>1?`🎧 ${n-1} معاك في المكتب`:'🎧 انت في المكتب'):'🎙️ المايك مفتوح · الكل سامعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح المايك':'🔇 اقفل المايك'}</button><button data-act="ofDeaf" aria-label="${S.ofDeaf?'شغّل الصوت':'اكتم الصوت'}">${S.ofDeaf?'🔈':'🔊'}</button>`:S.ofVoiceErr?`<span>علشان تسمع التيم لازم تسمح بالمايك (هيفضل مقفول)</span><button data-act="ofVoice">🎧 اسمح</button>`:`<span>${n?`🎧 ${n} في المكتب${talk.length?' · '+h(talk.slice(0,2).join('، ')):''}`:'الصوت هيشتغل أول ما تلمس الشاشة'}</span><button data-act="ofVoice">🎧 ادخل</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
+// صوت المكتب: أول لمسة في المكتب بتدخلك الصوت ساكت (المايك مقفول) من غير رنة ولا شات
+async function ofVoice(force){if(CALL.key||S._ofVJ||!offOK()||(!force&&S._ofVTried))return;S._ofVTried=1;S._ofVJ=1;try{await joinCall('team',{quiet:1});S.ofVoiceErr=!CALL.key}finally{S._ofVJ=0}if(S.ofDeaf)ofDeafApply();ofHud()}
+function ofDeafApply(){document.querySelectorAll('#callAudio audio').forEach(a=>a.muted=!!S.ofDeaf)}
+document.addEventListener('pointerdown',()=>{if(S.tab==='office'&&OFX.el?.isConnected&&!CALL.key)setTimeout(()=>ofVoice(),0)},true);
 function ofMyAg(){const id=S.me?.id;return (id&&OFX.ag[id])||(S.fin?Object.values(OFX.ag).find(a=>a.per.own):null)}
 function ofPosSave(x,y){if(!S.email||!S.me?.id)return;db.doc('presence/'+cleanEmail(S.email)).set({pos:{x:x==null?null:+x.toFixed(2),y:y==null?null:+y.toFixed(2),at:Date.now()},at:Date.now(),emp:S.me.id,name:S.me.name||''},{merge:true}).catch(()=>{})}
 function ofWalkTo(e){const ag=ofMyAg();if(!ag)return;if(ag.mode==='away')return toast(S.fin?'استنى ثانية لحد ما المكتب يحمّل':'ابصم حضور الأول وبعدين اتحرك في المكتب');
@@ -949,7 +953,7 @@ function aiSystem(){const me=S.me,R=me?rolesOf(me).map(r=>ROLES[r]||r).join(' و
 انت لسه مش بتقدر تعدّل حاجة في السيستم بنفسك: لا بتنشر ولا بتضيف للخطة ولا بتبعت إشعارات. لما حاجة تحتاج تنفيذ، قول للمستخدم يعملها من الزراير اللي في الصفحة (ارفع البوست، انشر، موّل، أو خطة الأكونت).
 الكابشن اللي بتكتبه يبقى جاهز للنسخ، بالإيموجي والهاشتاجات المناسبة لو الأكونت بيستخدمها.`}
 async function aiAsk(text){const A=S.ai;if(A.busy||!text.trim())return;A.busy=true;A.err='';A.msgs.push({role:'user',parts:[{text:text.trim()}]});A.view.push({me:1,t:text.trim()});aiPaint();
-  try{for(let i=0;i<6;i++){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({system:aiSystem(),tools:AI_T,contents:A.msgs.slice(-30)})});
+  try{for(let i=0;i<6;i++){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch(pushUrl().replace('pensell-push','pensell-ai'),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({system:aiSystem(),tools:AI_T,contents:A.msgs.slice(-30)})});
       const j=await r.json().catch(()=>({}));if(!r.ok){A.err=j.error==='no_key'?'المفتاح لسه مش متحط في إعدادات الموقع.':r.status===429?'بنسل الذكي عليه ضغط دلوقتي، جرّب كمان دقيقة.':'حصلت مشكلة في الرد، جرّب تاني.';break}
       const parts=j.parts||[];A.msgs.push({role:'model',parts});const calls=parts.filter(p=>p.functionCall);const txt=parts.filter(p=>p.text).map(p=>p.text).join('').trim();if(txt)A.view.push({t:txt});
       if(!calls.length)break;A.view.push({tool:1,t:'بيدوّر في '+calls.map(c=>({my_accounts:'أكونتاتك',account_plan:'الخطة',find_gaps:'الناقص',account_brief:'البريف',past_captions:'الكابشنات اللي نزلت',my_tasks:'المهام'}[c.functionCall.name]||'البيانات')).join(' و ')+'…'});aiPaint();
@@ -2263,7 +2267,7 @@ function onChatsUpdate(){const seen=S.lastSeenAt||(S.lastSeenAt={}),first=!S.cha
     const title=c.id==='team'?`👥 التيم · ${c.last.from}`:c.last.from;
     if(document.hidden)localNotify(title,c.last.text,'chat-'+c.id,'/app.html#chat-'+c.id);else{toast(`💬 ${c.last.from}: ${String(c.last.text).slice(0,60)}`);beep()}}
   if(S.pendingHash){const hsh=S.pendingHash;S.pendingHash=null;openFromHash(hsh)}}
-function openFromHash(hsh){if(!hsh)return;if(hsh==='#me'){if(S.mode==='app'){S.tab='me';render()}return}if(!(S.chats||[]).some(c=>c.id==='team')){S.pendingHash=hsh;return}
+function openFromHash(hsh){if(!hsh)return;if(hsh==='#call-team'&&offOK()){S.tab='office';render();return}if(hsh==='#me'){if(S.mode==='app'){S.tab='me';render()}return}if(!(S.chats||[]).some(c=>c.id==='team')){S.pendingHash=hsh;return}
   S.prevTab=S.tab!=='chat'?S.tab:S.prevTab;S.tab='chat';const cid=hsh.startsWith('#chat-')?hsh.slice(6):hsh.startsWith('#call-')?hsh.slice(6):'team';openChat((S.chats||[]).some(c=>c.id===cid)?cid:'team');try{history.replaceState(null,'',location.pathname)}catch(_){}}
 // صوت الرنّة (بيتعمل بالكود، مش ملف)
 let AC=null;const audioCtx=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(_){return null}};
@@ -2297,7 +2301,7 @@ function syncRooms(){S.roomSubs??={};S.roomPeers??={};const want=new Set(['team'
   for(const r of Object.keys(S.roomSubs))if(!want.has(r)){S.roomSubs[r]();delete S.roomSubs[r];delete S.roomPeers[r]}
   for(const room of want){if(S.roomSubs[room])continue;let init=false;
     S.roomSubs[room]=db.collection('calls/'+room+'/peers').onSnapshot(s=>{const was=liveCount(room);S.roomPeers[room]=s.docs.map(d=>({key:d.id,...d.data()}));const al=alivePeers(room);
-      if(init&&!CALL.key&&!was&&al.length){const first=al.slice().sort((a,b)=>(+a.joined||0)-(+b.joined||0))[0];if(first&&first.email!==S.email&&Date.now()-(+first.joined||0)<90000)startRing(first.name||'حد من التيم',room)}
+      if(init&&!CALL.key&&!was&&al.length&&!(S.tab==='office'&&offOK())){const first=al.filter(p=>!p.quiet).slice().sort((a,b)=>(+a.joined||0)-(+b.joined||0))[0];if(first&&first.email!==S.email&&Date.now()-(+first.joined||0)<90000)startRing(first.name||'حد من التيم',room)}
       if(!al.length&&S.ringing?.room===room)stopRing();init=true;onPeers()},e=>console.warn(e))}}
 const ICE=()=>{const t=S.cfg?.turn||{},L=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];if(t.urls)L.push({urls:t.urls.split(/[\s,]+/).filter(Boolean),username:t.user||'',credential:t.pass||''});return{iceServers:L}};
 function paintCallCtl(){const el=document.getElementById('callCtl');if(!el)return;const room=curRoom(),n=liveCount(room);
@@ -2318,25 +2322,25 @@ function iceDone(pc){return new Promise(res=>{if(pc.iceGatheringState==='complet
 const sendSig=(to,type,sdp)=>db.collection('calls/'+CALL.room+'/sig').doc().set({from:CALL.key,to,type,sdp,at:Date.now()});
 async function connectTo(k,initiator){
   const pc=new RTCPeerConnection(ICE());CALL.pcs[k]=pc;CALL.stream.getTracks().forEach(t=>pc.addTrack(t,CALL.stream));
-  pc.ontrack=e=>{let a=document.getElementById('au_'+k);if(!a){a=document.createElement('audio');a.id='au_'+k;a.autoplay=true;a.setAttribute('playsinline','');document.getElementById('callAudio').appendChild(a)}a.srcObject=e.streams[0];a.play?.().catch(()=>{})};
+  pc.ontrack=e=>{let a=document.getElementById('au_'+k);if(!a){a=document.createElement('audio');a.id='au_'+k;a.autoplay=true;a.setAttribute('playsinline','');document.getElementById('callAudio').appendChild(a)}a.srcObject=e.streams[0];a.muted=!!S.ofDeaf;a.play?.().catch(()=>{})};
   pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&CALL.pcs[k]===pc){dropPeer(k);setTimeout(onPeers,1500)}};
   if(initiator){try{const o=await pc.createOffer();await pc.setLocalDescription(o);await iceDone(pc);if(CALL.pcs[k]===pc)await sendSig(k,'offer',pc.localDescription.sdp)}catch(e){console.warn(e)}}
   return pc}
 async function onSignal(x){
   try{if(x.type==='offer'){if(CALL.pcs[x.from])dropPeer(x.from);const pc=await connectTo(x.from,false);await pc.setRemoteDescription({type:'offer',sdp:x.sdp});const a=await pc.createAnswer();await pc.setLocalDescription(a);await iceDone(pc);await sendSig(x.from,'answer',pc.localDescription.sdp)}
     else if(x.type==='answer'){const pc=CALL.pcs[x.from];if(pc&&pc.signalingState==='have-local-offer')await pc.setRemoteDescription({type:'answer',sdp:x.sdp})}}catch(e){console.warn(e)}}
-async function joinCall(room){
+async function joinCall(room,opt){const Q=!!opt?.quiet;
   room=room||curRoom();if(CALL.key){if(CALL.room===room)return;leaveCall()}
   if(room.startsWith('new:')||(S.chatNew&&room===S.chatId&&!(S.chats||[]).some(c=>c.id===room))){const cid=S.chatId,other=S.chatNew?.email;if(!other)return;if(!await save(()=>db.doc('chats/'+cid).set({emails:[S.email,other].sort(),names:{[S.email]:myChatName(),[other]:S.chatNew.name}})))return;room=cid}if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return toast('المتصفح ده مش بيدعم المكالمات. افتح التطبيق من Chrome أو Safari.');
-  try{CALL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){return toast('لازم تسمح للتطبيق يستخدم المايك علشان تدخل المكالمة')}
-  const first=!liveCount(room);CALL.room=room;CALL.key=(myChatId()+'_'+uid()).replace(/[^\w-]/g,'');CALL.joined=Date.now();CALL.muted=false;CALL.seen=new Set();
-  await save(()=>db.doc('calls/'+room+'/peers/'+CALL.key).set({name:myChatName(),email:S.email,joined:CALL.joined,alive:Date.now()}));
+  try{CALL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){return Q?null:toast('لازم تسمح للتطبيق يستخدم المايك علشان تدخل المكالمة')}
+  const first=!liveCount(room);CALL.room=room;CALL.key=(myChatId()+'_'+uid()).replace(/[^\w-]/g,'');CALL.joined=Date.now();CALL.muted=Q;CALL.seen=new Set();if(Q)CALL.stream.getAudioTracks().forEach(t=>t.enabled=false);
+  await save(()=>db.doc('calls/'+room+'/peers/'+CALL.key).set({name:myChatName(),email:S.email,joined:CALL.joined,alive:Date.now(),...(Q?{quiet:true}:{})}));
   CALL.hb=setInterval(()=>db.doc('calls/'+room+'/peers/'+CALL.key).update({alive:Date.now()}).catch(()=>{}),20000);
   CALL.unsub=db.collection('calls/'+room+'/sig').where('to','==',CALL.key).onSnapshot(s=>{s.docs.forEach(d=>{if(CALL.seen.has(d.id))return;CALL.seen.add(d.id);const x=d.data();db.doc('calls/'+room+'/sig/'+d.id).delete().catch(()=>{});if(Date.now()-(+x.at||0)<120000)onSignal(x)})},err);
-  if(first)pushNotify(room,'call');
-  if(first&&(S.chats||[]).some(c=>c.id===room)){const FV=firebase.firestore.FieldValue,text=room==='team'?'📞 بدأ مكالمة جماعية. دوس «انضم» فوق في الشات.':'📞 بيتصل بيك. دوس «رد» فوق في الشات.';
+  if(first&&!Q)pushNotify(room,'call');
+  if(first&&!Q&&(S.chats||[]).some(c=>c.id===room)){const FV=firebase.firestore.FieldValue,text=room==='team'?'📞 بدأ مكالمة جماعية. دوس «انضم» فوق في الشات.':'📞 بيتصل بيك. دوس «رد» فوق في الشات.';
     db.collection('chats/'+room+'/msgs').doc().set({text,img:'',from:myChatId(),fromName:myChatName(),fromEmail:S.email,at:FV.serverTimestamp()}).then(()=>db.doc('chats/'+room).update({last:{text,from:myChatName(),fromEmail:S.email,at:FV.serverTimestamp()}})).catch(err)}
-  toast('دخلت المكالمة');onPeers()}
+  if(!Q)toast('دخلت المكالمة');onPeers()}
 function leaveCall(){if(!CALL.key)return;const k=CALL.key;clearInterval(CALL.hb);CALL.unsub&&CALL.unsub();Object.keys(CALL.pcs).forEach(dropPeer);
   const room=CALL.room;CALL.stream?.getTracks().forEach(t=>t.stop());CALL.key=null;CALL.room=null;CALL.stream=null;CALL.unsub=null;db.doc('calls/'+room+'/peers/'+k).delete().catch(()=>{});render()}
 addEventListener('pagehide',()=>{if(CALL.key)db.doc('calls/'+CALL.room+'/peers/'+CALL.key).delete().catch(()=>{})});
@@ -3220,7 +3224,7 @@ document.addEventListener('click',async e=>{
   if(a==='ofAv'){if(!S.me?.id)return;const cur={...(ofP(S.me.id)?.av||{s:'m1',k:1})},f=b.dataset.f;cur[f]=f==='k'?+b.dataset.v:b.dataset.v;if(f==='s')delete cur.c;if(!cur.s)cur.s='m1';(S.pres??={})[S.me.id]={...(S.pres[S.me.id]||{}),av:cur};db.doc('presence/'+cleanEmail(S.email)).set({av:cur,emp:S.me.id,name:S.me.name||'',at:Date.now()},{merge:true}).catch(err);ofSync();return ofPop(OFX.pop)}
   if(a==='ofNoteOpen'){const n=OFX.el?.querySelector('.o2-note');if(n){n.hidden=false;n.querySelector('textarea')?.focus()}return}
   if(a==='ofNote'){const t=(document.getElementById('of_note')?.value||'').trim(),id=b.dataset.id,em=S.presEm?.[id]||cleanEmail(emp(id)?.email||'');if(!t)return toast('اكتب الملحوظة');if(!em)return toast('مش لاقي إيميله');b.disabled=true;const nm=S.me?.name||'الإدارة';if(await save(()=>db.collection('tnotes').add({t:t.slice(0,1500),to:[em],byEmail:cleanEmail(S.email||''),byName:nm,ms:Date.now(),seen:[],active:true}),'اتبعتت ✓')){notifyTo([em],'📌 '+nm+': '+t.slice(0,200));ofPopClose()}else b.disabled=false;return}
-  if(a==='ofTalk'){const id=b.dataset.id,em=S.presEm?.[id]||cleanEmail(emp(id)?.email||'');if(em)notifyTo([em],`🎙️ ${S.me?.name||'الإدارة'} عايز يكلمك على المايك في المكتب`);toast('وصله إنك عايز تكلمه');ofPopClose();if(!(CALL.key&&CALL.room==='team'))joinCall('team');return}
+  if(a==='ofTalk'){const id=b.dataset.id,em=S.presEm?.[id]||cleanEmail(emp(id)?.email||'');if(em)notifyTo([em],`🎙️ ${S.me?.name||'الإدارة'} عايز يكلمك على المايك في المكتب`);toast('وصله إنك عايز تكلمه');ofPopClose();(async()=>{if(!(CALL.key&&CALL.room==='team'))await joinCall('team',{quiet:1});if(CALL.key&&CALL.muted){CALL.muted=false;CALL.stream?.getAudioTracks().forEach(t=>t.enabled=true);db.doc('calls/team/peers/'+CALL.key).update({quiet:false}).catch(()=>{})}ofHud()})();return}
   if(a==='ofOn'){const id=b.dataset.id,L=new Set(S.cfg?.office?.on||[]);if(L.has(id))L.delete(id);else L.add(id);const on=[...L];S.cfg.office={...(S.cfg.office||{}),on};await save(()=>db.doc('cfg/settings').set({office:{on}},{merge:true}),L.has(id)?'المكتب اتفعّل ليه ✓':'المكتب اتقفل ليه');return ofPop(id)}
   if(a==='ofAll'){const all=!S.cfg?.office?.all;S.cfg.office={...(S.cfg.office||{}),all};await save(()=>db.doc('cfg/settings').set({office:{all}},{merge:true}),all?'المكتب اتفعّل للتيم كله ✓':'المكتب بقى للي إنت مفعّله ليهم بس');return render()}
   if(a==='ofTn')return openSheet(`<div class="sheet-h"><h3>📌 حاجة مهمة للتيم</h3><button class="x" data-act="close" aria-label="قفل">×</button></div>${tnBox()}`);
@@ -3326,7 +3330,9 @@ document.addEventListener('click',async e=>{
   if(a==='chatPeople'){if(S.unsubMsgs){S.unsubMsgs();S.unsubMsgs=null}S.chatList=true;render();return}
   if(a==='callJoin')return joinCall(b.dataset.room);
   if(a==='callLeave')return leaveCall();
-  if(a==='callMute'){CALL.muted=!CALL.muted;CALL.stream?.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);render();return}
+  if(a==='callMute'){CALL.muted=!CALL.muted;CALL.stream?.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);if(CALL.key&&CALL.room)db.doc('calls/'+CALL.room+'/peers/'+CALL.key).update({quiet:CALL.muted}).catch(()=>{});if(S.tab==='office'){ofHud();rr();return}render();return}
+  if(a==='ofDeaf'){S.ofDeaf=!S.ofDeaf;ofDeafApply();return ofHud()}
+  if(a==='ofVoice')return ofVoice(true);
   if(a==='chatOpen')return openChat(b.dataset.cid);
   if(a==='chatSend')return sendMsg();
   if(a==='chatImgX'){S.chatImg=null;paintChat();return}
@@ -3694,6 +3700,7 @@ if(dl.w1<=dl.w0)return toast('نهاية الشغل لازم تكون بعد ب�
     if(await save(()=>bt.commit(),`${e.name} نجم ${mName(S.month)} ⭐`)){S.monthStar=doc;render()}return}
   if(a==='notifOn')return enableNotifs();
   if(a==='notifHide'){S.notifHide=1;render();return}
+  if(a==='ringYes'&&offOK()&&(S.ringing?.room||'team')==='team'){stopRing();S.tab='office';render();joinCall('team',{quiet:1});return}
   if(a==='ringYes'){const room=S.ringing?.room||'team';stopRing();S.prevTab=S.tab!=='chat'?S.tab:S.prevTab;S.tab='chat';openChat(room);joinCall(room);return}
   if(a==='ringNo'){stopRing();return}
   if(a==='savePush'){let u=v('s_push');if(u&&!/^https:\/\//.test(u))u='https://'+u;if(await save(()=>db.doc('cfg/settings').set({pushUrl:u},{merge:true}),'اتحفظ')){S.cfg={...S.cfg,pushUrl:u};S.pushDone=0;subscribePush(true);render()}return}
