@@ -285,6 +285,23 @@ body.office #callBar{display:none}
 .o2-inl textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);width:100%}
 .o2-chatov{position:fixed;inset:0;z-index:40;background:rgba(20,16,17,.45);display:flex;align-items:flex-end;justify-content:center;padding:4vh 12px 0}
 .o2-chatbox{width:100%;max-width:640px;background:var(--surface);border-radius:20px 20px 0 0;padding:12px 12px 0;box-shadow:0 -10px 40px #0005}
+
+.o2-tip{font-size:12.5px;color:var(--muted);margin:6px 4px 0;text-align:center}
+.o2-aib{width:52px;height:60px;border-radius:14px;border:2px solid #D42127;background:#fff;display:grid;place-items:center;position:relative;cursor:pointer;padding:0}
+.o2-aib span{position:absolute;inset-inline-end:60px;background:#231E1F;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.o2-aib:hover span,.o2-aib:focus-visible span{opacity:1}
+.ai-box{display:flex;flex-direction:column;height:88vh}
+.ai-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 2px}
+.ai-m{max-width:88%;align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 12px;white-space:pre-wrap;line-height:1.7;position:relative}
+.ai-m.me{align-self:flex-end;background:#231E1F;color:#fff;border-color:#231E1F;border-radius:16px 16px 4px 16px}
+.ai-m.tool{background:none;border:0;color:var(--muted);font-size:13px;padding:2px 6px}
+.ai-m.err{border-color:#D42127;color:#D42127}
+.ai-cp{position:absolute;bottom:-12px;inset-inline-start:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;font:inherit;font-size:11px;padding:2px 8px;cursor:pointer}
+.ai-hi{text-align:center;padding:24px 12px;display:flex;flex-direction:column;align-items:center;gap:6px}.ai-hi p{margin:0;color:var(--muted);max-width:420px}
+.ai-sug{justify-content:center}
+.ai-in{gap:6px;flex-wrap:nowrap;align-items:flex-end;padding:8px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.ai-in textarea{flex:1;min-height:44px;max-height:120px;resize:none;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+@media (max-width:700px){.o2-aib{width:46px;height:46px}.o2-aib svg{width:26px;height:28px}.o2-aib span{display:none}.ai-box{height:92vh}}
 </style>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -778,7 +795,7 @@ function ofBuild(){const R=ofRoster(),boss=R.find(p=>p.own)||{id:'__own',name:'�
     aiW:[{x:16,y:7},{x:9,y:6.5},{x:9,y:H-4},{x:15,y:H-3.5},{x:14,y:2},{x:5,y:1.6}]});
   OFX.ai={x:16,y:7,tx:16,ty:7,t:0};
   const a=document.createElementNS(ONS,'g');a.dataset.act='ofWho';a.dataset.id='ai';a.style.cursor='pointer';a.innerHTML=`<ellipse cx="0" cy="0" rx="12" ry="5" fill="#0002"/><g class="fly"><path d="M-6 -16l6 12 6-12z" fill="#ffb02e"/><g transform="translate(-30,30)">${oAstro(60)}</g></g><g transform="translate(0,-34)"><rect x="-44" y="-72" width="88" height="20" rx="10" fill="#fff" stroke="#D42127" stroke-width="2"/><text x="0" y="-57.5" text-anchor="middle" font-size="12" font-weight="700" fill="#D42127">بنسل الذكي</text></g>`;OFX.aiEl=a;world.appendChild(a);
-  svg.addEventListener('click',e=>{if(!e.target.closest('[data-act]'))ofPopClose()});
+  svg.addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;ofPopClose();ofWalkTo(e)});
   OFX.sig=ofSig();if(!OFX.loop){OFX.loop=1;OFX.last=performance.now();requestAnimationFrame(ofTick)}}
 const ofSig=()=>JSON.stringify(ofRoster().map(p=>[p.id,p.roles,p.own]));
 function ofPersonSVG(per){const a=ofP(per.id)?.av||{},sk=OFC_SK[a.k|0]||OFC_SK[1],hc=a.c||OFC_HR[ofHash(per.id)%OFC_HR.length],sh=a.s==='f1'?(a.c||OFC_HJ[ofHash(per.id)%OFC_HJ.length]):ofShirt(per.roles),s=a.s||'m1';
@@ -804,13 +821,14 @@ function ofSync(){if(!OFX.el)return;if(ofSig()!==OFX.sig){const was=OFX.el;ofBui
     ag.t.querySelector('.dot').setAttribute('fill',on?'#3ee07a':'#9a9192');ag.t.querySelector('.tag rect').setAttribute('fill',ag.me?'#D42127':inn?'#231E1F':'#7A7072');ag.t.style.opacity=inn?1:.55;
     if(inn&&ag.mode==='away'){ag.g.style.display='';if(OFX.first){ag.x=s.x;ag.y=s.y;ag.mode='sit';ag.timer=15+Math.random()*40}else{ag.x=OFX.door.x;ag.y=OFX.door.y;ag.spot=null;ofGo(ag,s.x,s.y)}}
     if(!inn&&ag.mode!=='away'){ag.mode='away';ag.path=[];ag.spot=null;ofBub(ag,'');ag.x=s.x;ag.y=s.y}
+    const pp=ofP(per.id)?.pos;if(pp&&inn&&ag.mode!=='away'&&(pp.at||0)>(ag.posAt||0)&&(!ag.me||OFX.first)){ag.posAt=pp.at;if(pp.x==null){if(ag.manual){ag.manual=false;ag.spot=null;ofBub(ag,'');ofGo(ag,s.x,s.y)}}else if(Date.now()-pp.at<4*3600e3){ag.manual=true;ag.spot={e:'',t:'بيتمشى في المكتب',man:1};if(OFX.first){ag.x=pp.x;ag.y=pp.y;ag.path=[];ag.mode='visit';ag.timer=1e9}else ofGo(ag,pp.x,pp.y)}}
     if(ag.mode==='away'){ag.g.style.display='none';ofPlace(ag.t,s.x,s.y+.3)}}
   for(const id in OFX.ag)if(!seen.has(id)){OFX.ag[id].g.remove();OFX.ag[id].t.remove();delete OFX.ag[id]}
   OFX.first=false;ofScale();ofHud();ofCk()}
 function ofTick(now){requestAnimationFrame(ofTick);const dt=Math.min(.05,(now-OFX.last)/1000);OFX.last=now;if(!OFX.el?.isConnected||document.hidden)return;
   for(const id in OFX.ag){const ag=OFX.ag[id];if(ag.mode==='away')continue;
-    if(ag.mode==='walk'){const n=ag.path[0];if(!n){ag.mode=ag.spot?'visit':'sit';ag.timer=ag.spot?6+Math.random()*8:25+Math.random()*50;ofBub(ag,ag.spot?.e||'')}else{const dx=n.x-ag.x,dy=n.y-ag.y,dd=Math.hypot(dx,dy),sp=2.3*dt;if(dd<=sp){ag.x=n.x;ag.y=n.y;ag.path.shift()}else{ag.x+=dx/dd*sp;ag.y+=dy/dd*sp}ag.face=(dx+dy)>=0?1:-1;ag.ph+=dt*12}}
-    else{ag.timer-=dt;if(ag.timer<=0){if(ag.mode==='sit'&&ag.on&&!ag.mic){const L=OFX.spots,o=Object.values(OFX.seats).filter(s=>s!==ag.seat),sp=Math.random()<.25&&o.length?(()=>{const s=o[Math.floor(Math.random()*o.length)];return {x:s.dx+s.w/2,y:s.dy+1.6,e:'👀',t:'بيبص على شغل زميله'}})():L[Math.floor(Math.random()*L.length)];ag.spot=sp;ofGo(ag,sp.x,sp.y)}else if(ag.mode==='visit'){ag.spot=null;ofBub(ag,'');ofGo(ag,ag.seat.x,ag.seat.y)}else ag.timer=20}}
+    if(ag.mode==='walk'){const n=ag.path[0];if(!n){ag.mode=ag.spot?'visit':'sit';ag.timer=ag.spot?(ag.spot.man?1e9:6+Math.random()*8):25+Math.random()*50;ofBub(ag,ag.spot?.e||'')}else{const dx=n.x-ag.x,dy=n.y-ag.y,dd=Math.hypot(dx,dy),sp=2.3*dt;if(dd<=sp){ag.x=n.x;ag.y=n.y;ag.path.shift()}else{ag.x+=dx/dd*sp;ag.y+=dy/dd*sp}ag.face=(dx+dy)>=0?1:-1;ag.ph+=dt*12}}
+    else{ag.timer-=dt;if(ag.timer<=0){if(ag.mode==='sit'&&ag.on&&!ag.mic&&!ag.me){const L=OFX.spots,o=Object.values(OFX.seats).filter(s=>s!==ag.seat),sp=Math.random()<.25&&o.length?(()=>{const s=o[Math.floor(Math.random()*o.length)];return {x:s.dx+s.w/2,y:s.dy+1.6,e:'👀',t:'بيبص على شغل زميله'}})():L[Math.floor(Math.random()*L.length)];ag.spot=sp;ofGo(ag,sp.x,sp.y)}else if(ag.mode==='visit'){ag.spot=null;ofBub(ag,'');ofGo(ag,ag.seat.x,ag.seat.y)}else ag.timer=20}}
     const sit=ag.mode==='sit',walk=ag.mode==='walk';ofPlace(ag.g,ag.x,ag.y);ofPlace(ag.t,ag.x,ag.y);
     ag.g.querySelector('.bd').setAttribute('transform',sit?'translate(0,9)':walk?`translate(0,${(-Math.abs(Math.sin(ag.ph))*2).toFixed(1)})`:'');
     ag.g.querySelector('.legs').style.display=sit?'none':'';const l=walk?Math.sin(ag.ph)*3:0;ag.g.querySelector('.l1').setAttribute('y',(-13+l).toFixed(1));ag.g.querySelector('.l2').setAttribute('y',(-13-l).toFixed(1));
@@ -826,14 +844,20 @@ function ofCk(){const box=OFX.el?.querySelector('.o2-ck');if(!box)return;const m
   box.innerHTML=`<button class="o2-punch" data-act="punch" data-k="in" style="left:${a*k}px;top:${(b-70)*k}px">👆 ابصم حضور</button>`}
 function ofHud(){const el=OFX.el?.querySelector('.o2-hud');if(!el)return;const inT=CALL.key&&CALL.room==='team',ppl=alivePeers('team').map(p=>p.name).filter(Boolean);
   const html=`<div class="o2-mic ${inT?'on':''}">${inT?`<span>${CALL.muted?'المايك مقفول':'المايك مفتوح · اللي في الكلام بيسمعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح':'🔇 اكتم'}</button><button data-act="callLeave">خروج</button>`:`<span>${ppl.length?'بيتكلموا: '+h(ppl.slice(0,3).join('، '))+(ppl.length>3?' +'+(ppl.length-3):''):'محدش بيتكلم دلوقتي'}</span><button data-act="callJoin" data-room="team">🎙️ ${ppl.length?'ادخل الكلام':'افتح المايك'}</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
+function ofMyAg(){const id=S.me?.id;return (id&&OFX.ag[id])||(S.fin?Object.values(OFX.ag).find(a=>a.per.own):null)}
+function ofPosSave(x,y){if(!S.email||!S.me?.id)return;db.doc('presence/'+cleanEmail(S.email)).set({pos:{x:x==null?null:+x.toFixed(2),y:y==null?null:+y.toFixed(2),at:Date.now()},at:Date.now(),emp:S.me.id,name:S.me.name||''},{merge:true}).catch(()=>{})}
+function ofWalkTo(e){const ag=ofMyAg();if(!ag)return;if(ag.mode==='away')return toast(S.fin?'استنى ثانية لحد ما المكتب يحمّل':'ابصم حضور الأول وبعدين اتحرك في المكتب');
+  const pt=OFX.svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(OFX.svg.getScreenCTM().inverse()),a=(q.x-OG.OX)/(OT/2),b=(q.y-OG.OY)/(OH/2),x=(a+b)/2,y=(b-a)/2;
+  if(x<.3||y<.3||x>OG.W-.3||y>OG.H-.3)return;if(OFX.blocked.has(Math.floor(x)+','+Math.floor(y)))return toast('المكان ده مشغول، دوس على حتة فاضية في الأرض');
+  ag.manual=true;ag.spot={e:'',t:'بيتمشى في المكتب',man:1};ofBub(ag,'');ofGo(ag,x,y);ofPosSave(x,y);const[mx,my]=oIso(x,y),m=document.createElementNS(ONS,'g');m.innerHTML=`<ellipse cx="${mx}" cy="${my}" rx="16" ry="8" fill="none" stroke="#D42127" stroke-width="3"><animate attributeName="rx" from="6" to="22" dur=".8s" repeatCount="2"/><animate attributeName="opacity" from="1" to="0" dur=".8s" repeatCount="2"/></ellipse>`;OFX.world.insertBefore(m,OFX.world.firstChild);setTimeout(()=>m.remove(),1700)}
 function ofPopClose(){OFX.pop=null;const p=OFX.el?.querySelector('.o2-pop');if(p){p.hidden=true;p.innerHTML=''}}
 function ofPop(id){const p=OFX.el?.querySelector('.o2-pop');if(!p)return;OFX.pop=id;const meId=S.me?.id||OFX.boss;let x,y,H;
-  if(id==='ai'){x=OFX.ai.x;y=OFX.ai.y;H=`<h4>بنسل الذكي 🚀</h4><p>بيتجهز. قريب هيرشحلك بوستات للأيام الفاضية، ويجيب صور ما نزلتش، ويكتب الكابشن، ويفكّر التيم باللي عليهم.</p>`}
+  if(id==='ai')return aiOpen();
   else{const ag=OFX.ag[id];if(!ag)return;x=ag.x;y=ag.y;const per=ag.per,inn=ofIn(per),on=ofOnline(id),me=id===meId||(per.own&&S.fin);
     const R=isLead()?(S.reqs||[]).filter(r=>r.to===id&&['todo','changes'].includes(r.status)):[],late=R.filter(r=>(r.dl||r.due||'')<today()).length;
     const st=!inn?(on?'فاتح ولسه مابصمش':'مش موجود دلوقتي'):ag.spot?ag.spot.t:'على مكتبه';const av=ofP(id)?.av||{};
     H=`<h4>${h(per.name)} <small>· ${(per.roles||[]).map(r=>ROLES[r]||r).join(' · ')||(per.own?'المدير':'')}</small></h4><p>${st}${ag.mic?' · 🎙️ في الكلام':''}${R.length?` · ${R.length} مهمة${late?` (<b style="color:#D42127">${late} متأخرة</b>)`:''}`:''}</p>${R.length?`<ul>${R.slice(0,3).map(r=>`<li><button class="o2-lk" data-act="rqOpen" data-id="${r.id}">${h(r.title||'')} · ${h(r.cname||'')}</button></li>`).join('')}</ul>`:''}`;
-    if(me){H+=`<div class="o2-row"><button class="btn sm primary" data-act="ofGoWork">📋 مهامي</button><button class="btn sm" data-act="ofStats">📊 إحصائياتي</button><button class="btn sm" data-act="ofAvOpen">🎨 غيّر شكلي</button>${!S.fin&&S.myLog?.[today()]?.in&&!S.myLog?.[today()]?.out?'<button class="btn sm" data-act="punch" data-k="out">انصراف</button>':''}</div>
+    if(me){H+=`<div class="o2-row"><button class="btn sm primary" data-act="ofGoWork">📋 مهامي</button><button class="btn sm" data-act="ofStats">📊 إحصائياتي</button>${ag.manual?'<button class="btn sm" data-act="ofBack">🪑 ارجع مكتبي</button>':''}<button class="btn sm" data-act="ofAvOpen">🎨 غيّر شكلي</button>${!S.fin&&S.myLog?.[today()]?.in&&!S.myLog?.[today()]?.out?'<button class="btn sm" data-act="punch" data-k="out">انصراف</button>':''}</div>
       <div class="o2-av" ${OFX.avOpen?'':'hidden'}><div class="chips">${OFC_ST.map(([k,t])=>`<button class="chip ${av.s===k?'on':''}" data-act="ofAv" data-f="s" data-v="${k}">${t}</button>`).join('')}</div><div class="chips">${OFC_SK.map((c,i)=>`<button class="chip ${(av.k|0)===i&&av.s?'on':''}" data-act="ofAv" data-f="k" data-v="${i}" aria-label="لون البشرة ${i+1}"><i style="background:${c}"></i></button>`).join('')}</div><div class="chips">${(av.s==='f1'?OFC_HJ:OFC_HR).map(c=>`<button class="chip ${av.c===c?'on':''}" data-act="ofAv" data-f="c" data-v="${c}" aria-label="اللون"><i style="background:${c}"></i></button>`).join('')}</div></div>`}
     else H+=`<div class="o2-row">${isLead()?'<button class="btn sm primary" data-act="ofNoteOpen">📌 ملحوظة</button>':''}<button class="btn sm" data-act="ofTalk" data-id="${id}">🎙️ كلّمه</button>${S.fin?`<button class="btn sm" data-act="ofOn" data-id="${id}">${(S.cfg?.office?.on||[]).includes(id)||S.cfg?.office?.all?'المكتب مفعّل ليه ✓':'فعّل المكتب ليه'}</button>`:''}</div><div class="o2-note" hidden><textarea id="of_note" rows="2" placeholder="هتظهرله أول ما يفتح، ويوصله إشعار"></textarea><button class="btn sm primary" data-act="ofNote" data-id="${id}">ابعت</button></div>`}
   const[a,b]=oIso(x,y),k=ofK();p.innerHTML=`<button class="o2-x" data-act="ofPopX" aria-label="قفل">×</button>${H}`;p.hidden=false;p.style.left=Math.max(140,Math.min(OG.VW*k-140,a*k))+'px';p.style.top=Math.max(10,(b-96)*k)+'px'}
@@ -886,10 +910,66 @@ function vOffice(){ofPresSub();presBeat();if(S.fin)ofPubRoster();
     ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:S.tl?[ic('att','المتابعة','<path d="M3 3v18h18M7 14l4-4 3 3 5-6"/>')]:[])].join('');
   return `<div class="o2-top"><div class="o2-brand"><img class="logo-l" src="/logo-l.png" alt="Pensell"><img class="logo-d" src="/logo-d.png" alt="Pensell"><b>المكتب</b><small>${dLong(today())}</small></div>
     <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${S.fin?`<button class="btn sm" data-act="ofAll">${on.all?'المكتب مفعّل للتيم كله ✓':`المكتب للتيم: ${(on.on||[]).length?(on.on||[]).length+' مفعّل':'لسه'}`}</button>`:''}</div></div>
-   <div class="o2-body"><div id="ofStage"></div><nav class="o2-rail" aria-label="الصفحات">${rail}</nav></div>
-   <section id="ofWork" class="o2-work">${ofMe('work')}</section>${ofFeed()}`}
+   <div class="o2-body"><div><div id="ofStage"></div><p class="o2-tip">👆 دوس على أي حتة في الأرض وشخصيتك تمشي لها، ودوس على رائد الفضاء علشان تكلّم بنسل الذكي</p></div><nav class="o2-rail" aria-label="الصفحات"><button class="o2-aib" data-act="aiOpen" aria-label="بنسل الذكي">${OFC_ASTRO_I(34)}<span>بنسل الذكي</span></button>${rail}</nav></div>
+   <section id="ofWork" class="o2-work">${ofMe('work')}</section>${ofFeed()}${S.ai?.open?aiPanel():''}`}
 function ofMe(part){const x=vCheckin();if(part==='stats'){const m=x.match(/<!--S-->[\s\S]*?<!--\/S-->/g)||[];return m.length?`<div class="stack">${m.join('')}</div>`:'<p class="muted">مفيش إحصائيات لحسابك.</p>'}return x.replace(/<!--S-->[\s\S]*?<!--\/S-->/g,'')}
 
+// ===== 🚀 بنسل الذكي (كتابة) =====
+const AI_T=[
+ {name:'my_accounts',description:'الأكونتات (الصفحات) اللي المستخدم شغال عليها الشهر ده، مع دوره في كل واحد.',parameters:{type:'object',properties:{}}},
+ {name:'account_plan',description:'خطة أكونت معيّن للشهر الحالي: كل يوم فيه إيه (نوع البوست، الفكرة، الكابشن، فيه تصميم ولا لأ، حالته: اتنشر/مستني مراجعة/جاهز/متأخر/جاي).',parameters:{type:'object',properties:{account:{type:'string',description:'اسم الأكونت زي ما المستخدم كتبه'}},required:['account']}},
+ {name:'find_gaps',description:'يدوّر على الناقص: أيام من غير بوستات، بوستات من غير كابشن أو تصميم، وبوستات متأخرة. لو مفيش أكونت محدد بيدور في كل أكونتات المستخدم.',parameters:{type:'object',properties:{account:{type:'string'}}}},
+ {name:'account_brief',description:'البريف بتاع الأكونت: نشاط العميل، الجمهور، الأسلوب، العروض، وأي ملاحظات. استخدمه قبل ما تكتب كابشن أو ترشح فكرة.',parameters:{type:'object',properties:{account:{type:'string'}},required:['account']}},
+ {name:'past_captions',description:'آخر الكابشنات اللي نزلت للأكونت ده، علشان تكتب بنفس أسلوبه.',parameters:{type:'object',properties:{account:{type:'string'}},required:['account']}},
+ {name:'my_tasks',description:'المهام المفتوحة: للموظف مهامه هو، وللمدير أو التيم ليدر مهام التيم كله ومين متأخر.',parameters:{type:'object',properties:{}}}
+];
+function aiAccs(){return ofMyAccs().map(a=>({...a,role:isLead()?'متابعة':((S.myMine?.byMonth?.[S.month]||[]).filter(x=>x.cid===a.id).map(x=>x.r).join(' و ')||'')}))}
+function aiFind(name){const A=aiAccs(),q=String(name||'').trim().replace(/\s+/g,' ');if(!q)return null;return A.find(a=>a.name===q)||A.find(a=>a.name.includes(q)||q.includes(a.name))||A.find(a=>q.split(' ').some(w=>w.length>2&&a.name.includes(w)))||null}
+async function aiTool(n,a){const td=today();
+  if(n==='my_accounts')return {month:mName(S.month),accounts:aiAccs().map(x=>({name:x.name,role:x.role}))};
+  const acc=a?.account?aiFind(a.account):null;if(a?.account&&!acc)return {error:'مش لاقي أكونت بالاسم ده',available:aiAccs().map(x=>x.name)};
+  if(n==='account_plan'){ofRqSub(acc.id);await new Promise(r=>setTimeout(r,700));return {account:acc.name,month:mName(S.month),today:td,posts:ofPosts(acc.id).sort((x,y)=>x.d.localeCompare(y.d)).map(x=>({date:x.d,type:x.it?.t||x.R?.sub||'',idea:x.it?.idea||x.R?.idea||'',caption:(x.R?.dCap||x.R?.capPl||x.it?.cap||'').slice(0,600),has_design:!!(x.R?.deliver||[]).length,status:OFC_STN[x.st][0],by:x.R?.toName||''}))}}
+  if(n==='find_gaps'){const L=acc?[acc]:aiAccs(),out=[];for(const c of L){const P=ofPosts(c.id),days=new Set(P.map(x=>x.d)),[y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),empty=[];
+      for(let i=1;i<=dim;i++){const d=S.month+'-'+String(i).padStart(2,'0');if(d>=td&&!isFri(d)&&!days.has(d))empty.push(d)}
+      out.push({account:c.name,empty_days_coming:empty.slice(0,20),no_caption:P.filter(x=>x.d>=td&&!(x.R?.dCap||x.R?.capPl||x.it?.cap)).map(x=>x.d),no_design:P.filter(x=>x.d>=td&&!(x.R?.deliver||[]).length).map(x=>x.d),late:P.filter(x=>x.st==='late').map(x=>x.d)})}
+    return {today:td,results:out}}
+  if(n==='account_brief'){const B=S.briefs?.[acc.id]||{},o={};for(const[k,v]of Object.entries(B))if(typeof v==='string'&&v.trim()&&!/^l[a-z]+$|waGroup|url|link/i.test(k))o[k]=v.slice(0,1200);return {account:acc.name,brief:o}}
+  if(n==='past_captions'){ofRqSub(acc.id);await new Promise(r=>setTimeout(r,700));const C=ofReqs().filter(r=>r.cid===acc.id&&r.type==='pl'&&(r.dCap||r.capPl)).sort((x,y)=>(y.due||'').localeCompare(x.due||'')).slice(0,6).map(r=>({date:r.due,caption:(r.dCap||r.capPl).slice(0,700)}));return {account:acc.name,captions:C}}
+  if(n==='my_tasks'){const open=['todo','changes','pending','rpend','review'];const R=(S.reqs||[]).filter(r=>open.includes(r.status)&&(isLead()||r.to===S.me?.id));
+    return {tasks:R.slice(0,40).map(r=>({title:r.title||'',account:r.cname||'',to:r.toName||'',status:(RQ_S[r.status]||[r.status])[0],due:r.dl||r.due||'',late:(r.dl||r.due||'')<td}))}}
+  return {error:'أداة مش معروفة'}}
+function aiSystem(){const me=S.me,R=me?rolesOf(me).map(r=>ROLES[r]||r).join(' و '):(S.fin?'المدير':'');
+  return `انت "بنسل الذكي"، المساعد الذكي جوه تطبيق وكالة Pensell للتسويق في القاهرة. شخصيتك رائد فضاء أحمر في أسود، ودود وعملي ومختصر.
+بتتكلم مصري عامي بسيط. ردودك قصيرة وواضحة، وبتستخدم نقط لما تكون فيه خطوات أو اقتراحات.
+النهارده ${dLong(today())} (${today()}). الشهر اللي شغالين عليه: ${mName(S.month)}.
+اللي بيكلمك: ${me?.name||'المدير'}${R?' ('+R+')':''}.
+شغلك: تساعد التيم في الخطط والبوستات. تشوف الأيام الفاضية وترشّح أفكار، وتكتب كابشنات بأسلوب كل أكونت، وتفكّر الناس باللي عليهم.
+قبل ما ترشّح فكرة أو تكتب كابشن لأكونت، شوف البريف بتاعه وآخر كابشنات نزلت (بالأدوات) علشان تكتب بنفس الأسلوب.
+استخدم الأدوات علشان تجيب بيانات حقيقية، وما تألفش أرقام أو مواعيد أو أسماء.
+انت لسه مش بتقدر تعدّل حاجة في السيستم بنفسك: لا بتنشر ولا بتضيف للخطة ولا بتبعت إشعارات. لما حاجة تحتاج تنفيذ، قول للمستخدم يعملها من الزراير اللي في الصفحة (ارفع البوست، انشر، موّل، أو خطة الأكونت).
+الكابشن اللي بتكتبه يبقى جاهز للنسخ، بالإيموجي والهاشتاجات المناسبة لو الأكونت بيستخدمها.`}
+async function aiAsk(text){const A=S.ai;if(A.busy||!text.trim())return;A.busy=true;A.err='';A.msgs.push({role:'user',parts:[{text:text.trim()}]});A.view.push({me:1,t:text.trim()});aiPaint();
+  try{for(let i=0;i<6;i++){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({system:aiSystem(),tools:AI_T,contents:A.msgs.slice(-30)})});
+      const j=await r.json().catch(()=>({}));if(!r.ok){A.err=j.error==='no_key'?'المفتاح لسه مش متحط في إعدادات الموقع.':r.status===429?'بنسل الذكي عليه ضغط دلوقتي، جرّب كمان دقيقة.':'حصلت مشكلة في الرد، جرّب تاني.';break}
+      const parts=j.parts||[];A.msgs.push({role:'model',parts});const calls=parts.filter(p=>p.functionCall);const txt=parts.filter(p=>p.text).map(p=>p.text).join('').trim();if(txt)A.view.push({t:txt});
+      if(!calls.length)break;A.view.push({tool:1,t:'بيدوّر في '+calls.map(c=>({my_accounts:'أكونتاتك',account_plan:'الخطة',find_gaps:'الناقص',account_brief:'البريف',past_captions:'الكابشنات اللي نزلت',my_tasks:'المهام'}[c.functionCall.name]||'البيانات')).join(' و ')+'…'});aiPaint();
+      const res=[];for(const c of calls){let out;try{out=await aiTool(c.functionCall.name,c.functionCall.args||{})}catch(e){console.warn(e);out={error:'حصلت مشكلة وأنا بجيب البيانات'}}res.push({functionResponse:{name:c.functionCall.name,response:out}})}
+      A.msgs.push({role:'user',parts:res})}}
+  catch(e){console.warn(e);A.err='النت فاصل أو فيه مشكلة، جرّب تاني.'}
+  A.view=A.view.filter(x=>!x.tool);A.busy=false;aiPaint();try{sessionStorage.setItem('pensell_ai',JSON.stringify({m:A.msgs.slice(-30),v:A.view.slice(-30)}))}catch(_){}}
+function aiFmt(t){return h(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*•]\s+/gm,'• ').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+function aiBody(){const A=S.ai,lead=isLead();const sug=lead?['فيه أيام فاضية في خطط الشهر ده؟','مين عنده حاجات متأخرة؟','رشّحلي بوست لأكونت','اكتبلي كابشن']:['رشّحلي بوست النهارده','فيه أيام فاضية في خططي؟','إيه اللي متأخر عليا؟','اكتبلي كابشن'];
+  return `${A.view.length?A.view.map((m,i)=>m.me?`<div class="ai-m me">${h(m.t)}</div>`:m.tool?`<div class="ai-m tool">${h(m.t)}</div>`:`<div class="ai-m">${aiFmt(m.t)}<button class="ai-cp" data-act="aiCopy" data-i="${i}" aria-label="نسخ">نسخ</button></div>`).join(''):`<div class="ai-hi">${OFC_ASTRO_I(64)}<b>أهلاً ${h((S.me?.name||'').split(' ')[0])} 👋</b><p>أنا بنسل الذكي. أقدر أشوف خططك، وأرشّحلك بوستات للأيام الفاضية، وأكتب كابشنات بأسلوب كل أكونت.</p></div>`}
+   ${A.busy?'<div class="ai-m tool">بيفكّر…</div>':''}${A.err?`<div class="ai-m err">${h(A.err)}</div>`:''}
+   ${!A.view.length?`<div class="chips ai-sug">${sug.map(s=>`<button class="chip" data-act="aiSug">${s}</button>`).join('')}</div>`:''}`}
+const OFC_ASTRO_I=w=>`<svg width="${w}" height="${w*1.1}" viewBox="0 -90 60 90" aria-hidden="true">${oAstro(60)}</svg>`;
+function aiPaint(){const b=document.getElementById('aiList');if(!b)return rr();b.innerHTML=aiBody();b.scrollTop=b.scrollHeight;const s=document.getElementById('aiSend');if(s)s.disabled=!!S.ai.busy}
+function aiPanel(){return `<div class="o2-chatov"><div class="o2-chatbox ai-box" id="aiShell"><div class="chat-h"><button class="btn sm" data-act="aiClose" aria-label="رجوع" style="flex:none">→ رجوع</button><div class="t" style="display:flex;align-items:center;gap:6px">${OFC_ASTRO_I(22)} بنسل الذكي</div>${S.ai.view.length?'<button class="ico" data-act="aiNew" aria-label="محادثة جديدة">＋ جديدة</button>':''}</div>
+  <div id="aiList" class="ai-list">${aiBody()}</div>
+  <div class="row ai-in"><textarea id="ai_in" rows="1" placeholder="اسأل بنسل الذكي…"></textarea><button class="btn primary" id="aiSend" data-act="aiSend" ${S.ai.busy?'disabled':''}>إرسال</button></div></div></div>`}
+function aiOpen(){S.ai??={msgs:[],view:[],busy:false};if(!S.ai.loaded){S.ai.loaded=1;try{const x=JSON.parse(sessionStorage.getItem('pensell_ai')||'null');if(x){S.ai.msgs=x.m||[];S.ai.view=x.v||[]}}catch(_){}}S.ai.open=true;ofPopClose();render();setTimeout(()=>{const l=document.getElementById('aiList');if(l)l.scrollTop=l.scrollHeight;document.getElementById('ai_in')?.focus()},60)}
+
+document.addEventListener('keydown',e=>{if(e.target?.id==='ai_in'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();document.getElementById('aiSend')?.click()}});
 document.addEventListener('change',async e=>{const i=e.target;if(i.id?.startsWith('ofu_')){(S.ofFiles??={})[i.dataset.k]=[...(i.files||[])];i.blur();render();return}if(i.id!=='ofPinFile'||!i.files?.length)return;const cid=i.dataset.c;toast('بيترفع…');try{const up=await upFiles('reqs/pin_'+cid,[...i.files].slice(0,1));const u=up?.[0]?.url;if(!u)throw 0;const pins={...(S.cfg?.office?.pins||{}),[cid]:{url:u,t:'',at:Date.now()}};S.cfg.office={...(S.cfg.office||{}),pins};await db.doc('cfg/settings').update({'office.pins':pins});toast('اتثبت أول الصفحة ✓');render()}catch(x){console.warn(x);toast('الرفع ماتمش')}});
 function rr(){if(S.rrq)return;S.rrq=(window.requestAnimationFrame||setTimeout)(()=>{S.rrq=0;render()})}
 function render(){
@@ -3125,6 +3205,13 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='tab')S._ofLand=1;
   if(a==='ofWho')return ofPop(b.dataset.id);
+  if(a==='ofBack'){const ag=ofMyAg();if(ag){ag.manual=false;ag.spot=null;ofBub(ag,'');ofGo(ag,ag.seat.x,ag.seat.y);ofPosSave(null,null)}return ofPopClose()}
+  if(a==='aiOpen')return aiOpen();
+  if(a==='aiClose'){S.ai.open=false;return render()}
+  if(a==='aiNew'){S.ai.msgs=[];S.ai.view=[];S.ai.err='';try{sessionStorage.removeItem('pensell_ai')}catch(_){}return aiPaint()}
+  if(a==='aiSend'){const i=document.getElementById('ai_in'),t=i?.value||'';if(!t.trim())return;i.value='';if(S.fd)delete S.fd.ai_in;return aiAsk(t)}
+  if(a==='aiSug')return aiAsk(b.textContent);
+  if(a==='aiCopy'){const m=S.ai?.view?.[+b.dataset.i];if(m)navigator.clipboard?.writeText(m.t).then(()=>toast('اتنسخ ✓'),()=>toast('مقدرتش أنسخ'));return}
   if(a==='ofGoWork'){ofPopClose();document.getElementById('ofWork')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a==='ofStats'){ofPopClose();return openSheet(`<div class="sheet-h"><h3>📊 إحصائياتي</h3><button class="x" data-act="close" aria-label="قفل">×</button></div>${ofMe('stats')}`)}
   if(a==='ofUp'){const r=ofReqs().find(x=>x.id===b.dataset.id),k=b.dataset.k;if(!r)return;const F=S.ofFiles?.[k]||[],cap=(document.getElementById('ofc_'+k)?.value||'').trim();if(!F.length&&!(r.deliver||[]).length)return toast('اختار الصور أو الفيديو الأول');b.disabled=true;try{const up=F.length?await rqUpload(r.id,F,p=>{b.textContent=p}):[];await db.doc('reqs/'+r.id).update({deliver:[...(r.deliver||[]),...up],...(cap?{dCap:cap.slice(0,3000)}:{}),...(r.dlvAt?{}:{dlvAt:Date.now()}),status:'review',upAt:firebase.firestore.FieldValue.serverTimestamp()});rqMarkTask(r,{done:true}).catch(err);rqPush(r.id,'review');toast('اترفع ✓ ومستني المراجعة');delete S.ofFiles[k];S.ofc.open='';if(S.fd)delete S.fd['ofc_'+k];document.activeElement?.blur();render()}catch(x){console.warn(x);b.disabled=false;b.textContent='ارفع وابعت للمراجعة';toast('الرفع ماكملش، جرّب تاني')}return}
