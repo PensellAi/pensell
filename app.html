@@ -325,6 +325,9 @@ body.office #callBar{display:none}
 .dt-left{color:var(--muted)}.dt-warn{color:#D42127;font-weight:600}.dt-ok{color:#1E9E4A;font-weight:600}
 .dt-acts{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 10px}.dt-acts .btn{padding:4px 8px;font-size:12px}
 .dt-del{color:#D42127}
+#upPill{position:fixed;inset-inline-start:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;min-width:200px;max-width:calc(100vw - 24px);height:40px;border:0;border-radius:999px;background:#231E1F;color:#fff;font:inherit;font-size:13px;font-weight:700;overflow:hidden;cursor:pointer;box-shadow:0 6px 18px #0004;padding:0 16px}
+#upPill i{position:absolute;inset-block:0;inset-inline-start:0;background:#D42127;transition:width .3s}#upPill span{position:relative}#upPill.done{background:#1E9E4A}
+.dt-tip{flex-basis:100%;color:var(--muted);font-size:12px;line-height:1.6}
 .dt-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .dt-fold{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 0 10px;overflow:hidden;cursor:pointer;font:inherit;color:inherit}
 .dt-fold b{padding:0 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-fold small{padding:0 10px;color:var(--muted);font-size:12px}
@@ -335,7 +338,7 @@ body.office #callBar{display:none}
 .dt-fdl{flex:1 1 200px;font-weight:700;font-size:13px}
 @media (max-width:700px){.dt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .o2-dt{background:#231E1F;color:#fff;border-color:#231E1F;cursor:pointer;font-family:inherit}.o2-dt i{font-style:normal;font-size:18px;width:28px;text-align:center}
-.o2-door{cursor:pointer}.o2-door:hover rect:nth-child(2){fill:#6d6064}
+.o2-door{cursor:pointer}.o2-punch.out{background:#231E1F}.o2-door:hover rect:nth-child(2){fill:#6d6064}
 .o2-av small{display:block;font-size:11.5px;color:#7A7072;margin:6px 0 2px}
 .o2-ag{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .o2-agh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
@@ -864,6 +867,7 @@ function ofBuild(){const R=ofRoster(),boss=R.find(p=>p.own)||{id:'__own',name:'�
   OFX.ai={x:16,y:7,tx:16,ty:7,t:0};
   const a=document.createElementNS(ONS,'g');a.dataset.act='ofWho';a.dataset.id='ai';a.style.cursor='pointer';a.innerHTML=`<ellipse cx="0" cy="0" rx="12" ry="5" fill="#0002"/><g class="fly"><path d="M-6 -16l6 12 6-12z" fill="#ffb02e"/><g transform="translate(-30,30)">${oAstro(60)}</g></g><g transform="translate(0,-34)"><rect x="-44" y="-72" width="88" height="20" rx="10" fill="#fff" stroke="#D42127" stroke-width="2"/><text x="0" y="-57.5" text-anchor="middle" font-size="12" font-weight="700" fill="#D42127">بنسل الذكي</text></g>`;OFX.aiEl=a;world.appendChild(a);
   svg.addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;ofPopClose();ofWalkTo(e)});
+  let pd=null;svg.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now()}});svg.addEventListener('pointerup',e=>{const w=e.target.closest?.('[data-act=ofWho]');if(!w||!pd||Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>12||Date.now()-pd.t>700)return;OFX._pu=Date.now();ofPop(w.dataset.id)});
   OFX.sig=ofSig();if(!OFX.loop){OFX.loop=1;OFX.last=performance.now();requestAnimationFrame(ofTick)}}
 const ofSig=()=>JSON.stringify(ofRoster().map(p=>[p.id,p.roles,p.own]));
 function ofPersonSVG(per){const a=ofP(per.id)?.av||{},sk=OFC_SK[a.k|0]||OFC_SK[1],hc=a.c||OFC_HR[ofHash(per.id)%OFC_HR.length],hj=a.c||OFC_HJ[ofHash(per.id)%OFC_HJ.length],sh=a.t||(a.s==='f1'?hj:ofShirt(per.roles)),s=a.s||'m1';
@@ -909,14 +913,14 @@ function ofTick(now){requestAnimationFrame(ofTick);const dt=Math.min(.05,(now-OF
   ofPlace(OFX.aiEl,A.x,A.y);OFX.aiEl.querySelector('.fly').setAttribute('transform',`translate(0,${(-26+Math.sin(now/400)*4).toFixed(1)})`);ofDepth(OFX.aiEl,A.x+A.y+.01);
   if(now-(OFX.clk||0)>20000){OFX.clk=now;const d=new Date(),hh=(d.getHours()%12+d.getMinutes()/60)/12*2*Math.PI,mm=d.getMinutes()/60*2*Math.PI,set=(id,g,L)=>{const e=OFX.svg.querySelector('#'+id);if(e){e.setAttribute('x2',(30+Math.sin(g)*L).toFixed(1));e.setAttribute('y2',(-80-Math.cos(g)*L).toFixed(1))}};set('oHH',hh,13);set('oMM',mm,19)}}
 const ofK=()=>(OFX.svg?.clientWidth||OG.VW)/OG.VW;
-function ofCk(){const box=OFX.el?.querySelector('.o2-ck');if(!box)return;const me=S.me;if(!me||S.fin||!OFX.seats[me.id]||S.myLog?.[today()]?.in){box.innerHTML='';return}const[a,b]=oIso(OFX.door.x+.3,OFX.door.y),k=ofK();
-  box.innerHTML=`<button class="o2-punch" data-act="punch" data-k="in" data-enter="1" style="left:${Math.max(100,a*k)}px;top:${(b-110)*k}px">🚪 ابصم حضور وادخل</button>`}
+function ofCk(){const box=OFX.el?.querySelector('.o2-ck');if(!box)return;const me=S.me,L=S.myLog?.[today()];if(!me||S.fin||!OFX.seats[me.id]||isFri(today())||L?.out){box.innerHTML='';return}const[a,b]=oIso(OFX.door.x+.3,OFX.door.y),k=ofK(),st=`left:${Math.max(100,a*k)}px;top:${(b-110)*k}px`;
+  box.innerHTML=L?.in?`<button class="o2-punch out" data-act="ofDoor" style="${st}">👋 سجّل انصراف</button>`:`<button class="o2-punch" data-act="punch" data-k="in" data-enter="1" style="${st}">🚪 سجّل حضور وادخل</button>`}
 function ofHud(){const el=OFX.el?.querySelector('.o2-hud');if(!el)return;const inT=CALL.key&&CALL.room==='team',ppl=alivePeers('team'),talk=ppl.filter(p=>p.email!==S.email&&!p.quiet).map(p=>p.name).filter(Boolean),n=ppl.length;
   const html=`<div class="o2-mic ${inT&&!CALL.muted?'on':''}">${inT?`<span>${CALL.muted?(n>1?`🎧 ${n-1} معاك في المكتب`:'🎧 انت في المكتب'):'🎙️ المايك مفتوح · الكل سامعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح المايك':'🔇 اقفل المايك'}</button><button data-act="ofDeaf" aria-label="${S.ofDeaf?'شغّل الصوت':'اكتم الصوت'}">${S.ofDeaf?'🔈':'🔊'}</button>`:S.ofVoiceErr?`<span>علشان تسمع التيم لازم تسمح بالمايك (هيفضل مقفول)</span><button data-act="ofVoice">🎧 اسمح</button>`:`<span>${n?`🎧 ${n} في المكتب${talk.length?' · '+h(talk.slice(0,2).join('، ')):''}`:'الصوت هيشتغل أول ما تلمس الشاشة'}</span><button data-act="ofVoice">🎧 ادخل</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
 // صوت المكتب: أول لمسة في المكتب بتدخلك الصوت ساكت (المايك مقفول) من غير رنة ولا شات
 async function ofVoice(force){if(CALL.key||S._ofVJ||!offOK()||(!force&&S._ofVTried))return;S._ofVTried=1;S._ofVJ=1;try{await joinCall('team',{quiet:1});S.ofVoiceErr=!CALL.key}finally{S._ofVJ=0}if(S.ofDeaf)ofDeafApply();ofHud()}
 function ofDeafApply(){document.querySelectorAll('#callAudio audio').forEach(a=>a.muted=!!S.ofDeaf)}
-document.addEventListener('pointerdown',()=>{if(S.tab==='office'&&OFX.el?.isConnected&&!CALL.key)setTimeout(()=>ofVoice(),0)},true);
+document.addEventListener('pointerdown',e=>{S._lastAct=Date.now();if(e.target?.closest?.('[data-act],button,a,input,textarea,select,.o2-pop,.sheet'))return;if(S.tab==='office'&&OFX.el?.isConnected&&!CALL.key)setTimeout(()=>ofVoice(),0)},true);
 function ofMyAg(){const id=S.me?.id;return (id&&OFX.ag[id])||(S.fin?Object.values(OFX.ag).find(a=>a.per.own):null)}
 function ofPosSave(x,y){if(!S.email||!S.me?.id)return;db.doc('presence/'+cleanEmail(S.email)).set({pos:{x:x==null?null:+x.toFixed(2),y:y==null?null:+y.toFixed(2),at:Date.now()},at:Date.now(),emp:S.me.id,name:S.me.name||''},{merge:true}).catch(()=>{})}
 function ofWalkTo(e){const ag=ofMyAg();if(!ag)return;if(ag.mode==='away')return toast(S.fin?'استنى ثانية لحد ما المكتب يحمّل':'ابصم حضور الأول وبعدين اتحرك في المكتب');
@@ -1142,12 +1146,26 @@ async function dtThumb(f){try{const k=dtKind(f);if(k==='file')return null;const 
   const w=src.videoWidth||src.naturalWidth,hh=src.videoHeight||src.naturalHeight,sc=Math.min(1,420/Math.max(w,hh)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(hh*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);URL.revokeObjectURL(u);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.78))}catch(e){console.warn('thumb',e);return null}}
 async function dtUploadOne(cid,f,note,onp,fd){const id=dtId(),q=`c=${encodeURIComponent(cid)}&id=${id}&byn=${encodeURIComponent(S.me?.name||'')}&note=${encodeURIComponent(note||'')}&fd=${encodeURIComponent(fd||'')}`,t=encodeURIComponent(f.type||'application/octet-stream'),n=encodeURIComponent(f.name||'file');
-  const th=await dtThumb(f);if(th)await dtXhr(`${DTU()}/d/put?${q}&th=1&t=image/jpeg`,th).catch(e=>console.warn(e));
-  const PS=50*1048576;if(f.size<=90*1048576)return dtXhr(`${DTU()}/d/put?${q}&n=${n}&t=${t}`,f,onp);
-  const m=await dtApi(`mp?${q}&n=${n}&t=${t}`,{method:'POST'}),parts=[];
-  try{for(let i=0;i*PS<f.size;i++){let tries=0;for(;;){try{const j=await dtXhr(`${DTU()}/d/part?key=${encodeURIComponent(m.key)}&u=${encodeURIComponent(m.u)}&p=${i+1}`,f.slice(i*PS,(i+1)*PS),l=>onp&&onp(i*PS+l));parts.push(j.part);break}catch(e){if(++tries>3)throw e;await new Promise(r=>setTimeout(r,1500*tries))}}}
-    return await dtApi(`done?key=${encodeURIComponent(m.key)}&u=${encodeURIComponent(m.u)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({parts})})}
+  const thP=dtThumb(f).then(th=>th&&dtXhr(`${DTU()}/d/put?${q}&th=1&t=image/jpeg`,th)).catch(e=>console.warn(e));
+  if(f.size<=40*1048576){const r=await dtXhr(`${DTU()}/d/put?${q}&n=${n}&t=${t}`,f,onp);await thP;return r}
+  const PS=16*1048576,N=Math.ceil(f.size/PS),m=await dtApi(`mp?${q}&n=${n}&t=${t}`,{method:'POST'}),parts=new Array(N),got=new Array(N).fill(0);let next=0;
+  const one=async i=>{for(let tries=0;;tries++){try{const j=await dtXhr(`${DTU()}/d/part?key=${encodeURIComponent(m.key)}&u=${encodeURIComponent(m.u)}&p=${i+1}`,f.slice(i*PS,(i+1)*PS),l=>{got[i]=l;onp&&onp(got.reduce((a,b)=>a+b,0))});parts[i]=j.part;got[i]=Math.min(PS,f.size-i*PS);return}catch(e){if(tries>=4)throw e;got[i]=0;await new Promise(r=>setTimeout(r,1500*(tries+1)))}}};
+  try{await Promise.all(Array.from({length:Math.min(4,N)},async()=>{while(next<N)await one(next++)}));
+    const r=await dtApi(`done?key=${encodeURIComponent(m.key)}&u=${encodeURIComponent(m.u)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({parts})});await thP;return r}
   catch(e){dtApi(`abort?key=${encodeURIComponent(m.key)}&u=${encodeURIComponent(m.u)}`,{method:'POST'}).catch(()=>{});throw e}}
+// طابور الرفع: شغال في الخلفية مهما عملت في التطبيق، وبيبان في شريط صغير تحت
+const UPQ={L:[],run:0,wl:null,
+  active(){return this.L.some(x=>x.st==='wait'||x.st==='up')},
+  add(cid,files,fd,note){for(const f of files)this.L.push({cid,fd,note,f,size:f.size||1,got:0,st:'wait'});this.pump();this.paint();this.lock(true)},
+  pump(){while(this.run<3){const x=this.L.find(x=>x.st==='wait');if(!x)break;this.run++;x.st='up';
+    dtUploadOne(x.cid,x.f,x.note,l=>{x.got=l;this.paint()},x.fd).then(()=>{x.st='ok';x.got=x.size}).catch(e=>{console.warn(e);x.st='bad'}).finally(()=>{this.run--;this.paint();if(S.dt&&S.dt.cid===x.cid&&!this.L.some(y=>y.cid===x.cid&&(y.st==='wait'||y.st==='up')))dtLoad();this.pump();if(!this.active())this.finish()})}},
+  finish(){this.lock(false);const ok=this.L.filter(x=>x.st==='ok').length,bad=this.L.filter(x=>x.st==='bad').length;toast(bad?`اترفع ${ok} ومعرفتش أرفع ${bad}، جرّب ترفعهم تاني`:`✓ اترفع ${ok} ${ok>2&&ok<11?'ملفات':'ملف'}`);setTimeout(()=>{if(!this.active()){this.L=[];this.paint()}},5000)},
+  async lock(on){try{if(on&&!this.wl&&navigator.wakeLock){this.wl=await navigator.wakeLock.request('screen');this.wl.addEventListener?.('release',()=>{this.wl=null})}if(!on&&this.wl){await this.wl.release();this.wl=null}}catch(_){}},
+  paint(){let el=document.getElementById('upPill');if(!this.L.length){el?.remove();return}if(!el){el=document.createElement('button');el.id='upPill';el.type='button';el.setAttribute('data-act','upPill');document.body.appendChild(el)}
+    const tot=this.L.reduce((a,x)=>a+x.size,0)||1,got=this.L.reduce((a,x)=>a+(x.st==='bad'?x.size:x.got),0),p=Math.min(100,Math.round(got/tot*100)),done=this.L.filter(x=>x.st==='ok'||x.st==='bad').length,act=this.active();
+    el.className=act?'':'done';el.innerHTML=`<i style="width:${p}%"></i><span>${act?`⬆️ بيرفع ${Math.min(done+1,this.L.length)} من ${this.L.length} · ${p}%`:`✓ اترفع ${this.L.filter(x=>x.st==='ok').length} من ${this.L.length}`}</span>`}};
+addEventListener('beforeunload',e=>{if(UPQ.active()){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&UPQ.active())UPQ.lock(true)});
 async function dtLoad(){const D=S.dt;if(!D)return;D.loading=1;D.err='';dtPaint();try{const j=await dtApi('list?c='+encodeURIComponent(D.cid));if(S.dt!==D)return;let L=j.items||[];if(D.cid==='*'&&!isLead()){const mine=new Set(ofMyAccs().map(a=>a.id));L=L.filter(x=>mine.has(x.cid)||x.by===String(S.email||'').toLowerCase())}D.items=L}catch(e){D.err=e.message==='not_team'?'حسابك مش متسجل في التيم.':'مقدرتش أجيب الداتا، جرّب تاني.'}D.loading=0;dtPaint()}
 function dtCard(x,all){const f=x.files[0],k=dtKind(f),age=Math.floor((Date.now()-new Date(x.at))/864e5),left=DT_DAYS-age,me=String(S.email||'').toLowerCase(),mine=x.by===me||S.fin,th=x.th?dtLink(x.th):k==='img'?dtLink(f.key):'';
   return `<article class="dt-card"><a class="dt-th" href="${h(dtLink(f.key))}" target="_blank" rel="noopener" aria-label="افتح ${h(f.name)}">${th?`<img src="${h(th)}" alt="" loading="lazy">`:`<span class="dt-ic">${k==='vid'?'🎬':'📄'}</span>`}${k==='vid'?'<i class="dt-play">▶</i>':''}${x.keep?'<i class="dt-star" title="متثبتة">⭐</i>':''}</a>
@@ -1179,21 +1197,23 @@ function dtOpen(cid){S.dt={cid:cid||'*',items:null};const all=S.dt.cid==='*',A=o
     <label class="dt-pick"><input type="file" id="dt_files" multiple accept="image/*,video/*,.pdf,.zip,.psd,.ai" hidden><span id="dt_pickT">➕ اختار صور أو فيديوهات</span></label>
     <input id="dt_fd" maxlength="60" list="dt_fdl" placeholder="اسم الفولدر" aria-label="الفولدر اللي هيترفع فيه" oninput="delete this.dataset.auto"><span class="dt-fdl" id="dt_fdL" hidden></span>
     <input id="dt_note" maxlength="200" placeholder="ملحوظة اختيارية" aria-label="ملحوظة">
-    <button class="btn primary" id="dtGoB" data-act="dtGo">ارفع</button><div class="dt-prog" id="dtProg" hidden><i></i><span></span></div></div>
+    <button class="btn primary" id="dtGoB" data-act="dtGo" hidden>ارفع</button>${/iPhone|iPad/.test(navigator.userAgent)?'<small class="dt-tip">💡 علشان الفيديو يترفع أسرع وبجودته: في شاشة اختيار الصور دوس «خيارات» فوق واختار «الحالي»، فالموبايل مش هيضغط الفيديو ومش هيطوّل في «التحضير».</small>':'<small class="dt-tip">الرفع بيبدأ أول ما تختار الملفات، وبيكمّل في الخلفية وإنت شغال.</small>'}</div>
    <div id="dtBody"></div>`);dtLoad()}
-async function dtGo(b){const D=S.dt;if(!D||D.busy)return;const fd=(D.cid!=='*'&&D.fd!=null?D.fd:(document.getElementById('dt_fd')?.value||'')).trim().slice(0,60),cid=D.cid==='*'?(document.getElementById('dt_acc')?.value||''):D.cid,F=[...(document.getElementById('dt_files')?.files||[])],note=(document.getElementById('dt_note')?.value||'').trim();
-  if(!cid)return toast('اختار الأكونت الأول');if(!F.length)return toast('اختار الملفات الأول');
-  const tot=F.reduce((a,f)=>a+f.size,0)||1,pg=document.getElementById('dtProg');let base=0,bad=0;D.busy=1;b.disabled=true;pg.hidden=false;
-  const show=(n,i)=>{const p=Math.min(100,Math.round(n/tot*100));pg.querySelector('i').style.width=p+'%';pg.querySelector('span').textContent=`${i+1} من ${F.length} · ${p}%`};
-  for(let i=0;i<F.length;i++){try{await dtUploadOne(cid,F[i],note,l=>show(base+l,i),fd)}catch(e){console.warn(e);bad++}base+=F[i].size;show(base,i)}
-  D.busy=0;b.disabled=false;pg.hidden=true;const inp=document.getElementById('dt_files');if(inp)inp.value='';const t=document.getElementById('dt_pickT');if(t)t.textContent='➕ اختار صور أو فيديوهات';
-  toast(bad?`اترفع ${F.length-bad} ومعرفتش أرفع ${bad}`:`اترفعت ✓${fd?' في 📂 '+fd:''}`);if(D.cid!=='*')D.fd=fd;D.link=null;dtLoad()}
+async function dtGo(b){const D=S.dt;if(!D)return;const fd=(D.cid!=='*'&&D.fd!=null?D.fd:(document.getElementById('dt_fd')?.value||'')).trim().slice(0,60),cid=D.cid==='*'?(document.getElementById('dt_acc')?.value||''):D.cid,inp=document.getElementById('dt_files'),F=[...(inp?.files||[])],note=(document.getElementById('dt_note')?.value||'').trim();
+  if(!F.length)return toast('اختار الملفات الأول');if(!cid)return toast('اختار الأكونت الأول، وبعدين اختار الملفات');
+  UPQ.add(cid,F,fd,note);if(inp)inp.value='';const t=document.getElementById('dt_pickT');if(t)t.textContent='➕ اختار صور أو فيديوهات';
+  if(D.cid!=='*'){D.fd=fd;D.link=null;dtPaint()}toast(`بيترفع ${F.length} ${F.length>2&&F.length<11?'ملفات':'ملف'} في الخلفية${fd?' في 📂 '+fd:''}. تقدر تكمّل شغلك عادي`)}
 
 // ===== 🚪 الباب = انصراف =====
-function ofDoor(){if(S.fin)return toast('🚪 ده باب المكتب');const L=S.myLog?.[today()];
-  if(!S.me)return;if(!L?.in)return toast('ابصم حضور الأول من فوق مكتبك');if(L.out)return toast('إنت مسجّل انصراف النهارده خلاص 👋');
-  const g=outGate(S.me);if(!g.ok){OFX.doorH=`<h4>🚪 الباب مقفول</h4><p>${g.why}</p>`;return ofPop('door')}
-  ofDoorGo()}
+function ofDoorMsg(h4,p,btn){OFX.doorH=`<h4>${h4}</h4>${p?`<p>${p}</p>`:''}${btn||''}`;ofPop('door')}
+function ofDoor(){const fri=isFri(today());
+  if(S.fin)return ofDoorMsg('🚪 باب المكتب',fri?'النهارده الجمعة، مفيش حضور ولا انصراف.':'من هنا التيم بيبصم حضور ويدخل، وبيبصم انصراف ويخرج. إنت المدير فمش محتاج بصمة.');
+  if(!S.me)return;const L=S.myLog?.[today()];
+  if(fri)return ofDoorMsg('🚪 الجمعة إجازة','النهارده الجمعة، مفيش حضور ولا انصراف. نشوفك بكرة 👋');
+  if(!L?.in){if(typeof punchOpen==='function'&&!punchOpen())return ofDoorMsg('🚪 لسه بدري',`البصمة بتفتح الساعة ${OPEN()} الصبح.`);return ofDoorMsg('🚪 أهلاً!','سجّل حضورك وادخل المكتب.','<div class="o2-row"><button class="btn sm primary" data-act="punch" data-k="in" data-enter="1">🚪 سجّل حضور وادخل</button></div>')}
+  if(L.out)return ofDoorMsg('👋 مع السلامة','إنت مسجّل انصراف النهارده خلاص.');
+  const g=outGate(S.me);if(!g.ok)return ofDoorMsg('🚪 الباب مقفول',g.why);
+  ofDoorMsg('🚪 انصراف','خلّصت شغل النهارده 👏','<div class="o2-row"><button class="btn sm primary" data-act="ofDoorGo">👋 سجّل انصراف واخرج</button><button class="btn sm" data-act="ofPopX">لسه شوية</button></div>')}
 function ofDoorGo(){ofPopClose();const ag=ofMyAg(),t0=Date.now();if(ag&&ag.mode!=='away'){ag.manual=true;ag.spot={e:'👋',t:'ماشي',man:1};ofBub(ag,'👋');ofGo(ag,OFX.door.x,OFX.door.y);toast('👋 ماشي... بيتسجّل انصرافك عند الباب')}
   const go=()=>{const t=document.createElement('button');t.dataset.act='punch';t.dataset.k='out';t.hidden=true;document.body.appendChild(t);t.click();setTimeout(()=>t.remove(),8000)};
   const wait=()=>{if(!ag||ag.mode!=='walk'||Date.now()-t0>20000)return go();setTimeout(wait,250)};setTimeout(wait,300)}
@@ -1230,7 +1250,7 @@ async function aiDo(i){const A=S.ai,x=A.acts?.[i];if(!x||x.done)return;
     if(await save(()=>db.collection('tnotes').add({t:x.t,to:[em],byEmail:cleanEmail(S.email||''),byName:nm,ms:Date.now(),seen:[],active:true}),'اتبعتت ✓')){notifyTo([em],'📌 '+nm+': '+x.t.slice(0,200));x.done=1;A.view.push({t:'✓ اتبعتت الملحوظة لـ '+x.toName});aiPaint()}}}
 
 document.addEventListener('keydown',e=>{if(e.target?.id==='ai_in'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();document.getElementById('aiSend')?.click()}});
-document.addEventListener('change',async e=>{const i=e.target;if(i.id==='dt_files'){const t=document.getElementById('dt_pickT'),n=i.files?.length||0;if(t)t.textContent=n?`✓ ${n} ${n>2&&n<11?'ملفات':'ملف'} · ${dtSize([...i.files].reduce((a,f)=>a+f.size,0))}`:'➕ اختار صور أو فيديوهات';return}if(i.id?.startsWith('ofu_')){(S.ofFiles??={})[i.dataset.k]=[...(i.files||[])];i.blur();render();return}if(i.id!=='ofPinFile'||!i.files?.length)return;const cid=i.dataset.c;toast('بيترفع…');try{const up=await upFiles('reqs/pin_'+cid,[...i.files].slice(0,1));const u=up?.[0]?.url;if(!u)throw 0;const pins={...(S.cfg?.office?.pins||{}),[cid]:{url:u,t:'',at:Date.now()}};S.cfg.office={...(S.cfg.office||{}),pins};await db.doc('cfg/settings').update({'office.pins':pins});toast('اتثبت أول الصفحة ✓');render()}catch(x){console.warn(x);toast('الرفع ماتمش')}});
+document.addEventListener('change',async e=>{const i=e.target;if(i.id==='dt_files'){if(i.files?.length)dtGo(document.getElementById('dtGoB'));return}if(i.id?.startsWith('ofu_')){(S.ofFiles??={})[i.dataset.k]=[...(i.files||[])];i.blur();render();return}if(i.id!=='ofPinFile'||!i.files?.length)return;const cid=i.dataset.c;toast('بيترفع…');try{const up=await upFiles('reqs/pin_'+cid,[...i.files].slice(0,1));const u=up?.[0]?.url;if(!u)throw 0;const pins={...(S.cfg?.office?.pins||{}),[cid]:{url:u,t:'',at:Date.now()}};S.cfg.office={...(S.cfg.office||{}),pins};await db.doc('cfg/settings').update({'office.pins':pins});toast('اتثبت أول الصفحة ✓');render()}catch(x){console.warn(x);toast('الرفع ماتمش')}});
 function rr(){if(S.rrq)return;S.rrq=(window.requestAnimationFrame||setTimeout)(()=>{S.rrq=0;render()})}
 function render(){
   if(S.tab==='site')ensureSite();
@@ -3489,6 +3509,7 @@ document.addEventListener('click',async e=>{
   if(a==='dtMv'){const fd=(document.getElementById('dtmv_in')?.value||'').trim().slice(0,60);b.disabled=true;try{await dtApi(`fd?dir=${encodeURIComponent(b.dataset.d)}&fd=${encodeURIComponent(fd)}`,{method:'POST'});toast(fd?'اتنقل لـ 📂 '+fd:'اتشال من الفولدر');S.dt.mv=''}catch(e){toast('معرفتش أنقله، جرّب تاني')}return dtLoad()}
   if(a==='dtF'){if(S.dt){S.dt.f=b.dataset.v;dtPaint()}return}
   if(a==='dtGo')return dtGo(b);
+  if(a==='upPill'){const x=UPQ.L.find(x=>x.st==='up'||x.st==='wait')||UPQ.L[UPQ.L.length-1];if(x){dtOpen(x.cid);if(x.cid!=='*')S.dt.fd=x.fd}return}
   if(a==='dtCopy')return copy(dtLink(b.dataset.k),'اتنسخ اللينك ✓');
   if(a==='dtKeep'){b.disabled=true;b.textContent='…';try{await dtApi('keep?dir='+encodeURIComponent(b.dataset.d),{method:'POST'});toast(b.dataset.d[0]==='d'?'اتثبتت ⭐ ومش هتتمسح':'اتشال التثبيت')}catch(e){toast('معرفتش، جرّب تاني')}return dtLoad()}
   if(a==='dtDel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ امسح';return}b.disabled=true;try{await dtApi('del?dir='+encodeURIComponent(b.dataset.d),{method:'POST'});toast('اتمسحت')}catch(e){toast(e.message==='not_yours'?'تقدر تمسح اللي إنت رفعته بس':'معرفتش أمسح')}return dtLoad()}
@@ -3580,7 +3601,7 @@ document.addEventListener('click',async e=>{
   if(a==='signout'){await auth.signOut();location.reload();return}
   if(a==='punch'&&isFri(today()))return toast('الجمعة إجازة، مفيش بصمة');
   if(a==='punch'&&b.dataset.k==='in'&&!punchOpen())return toast(`البصمة بتفتح الساعة ${OPEN()} الصبح`);
-  if(a==='punch'){const k=b.dataset.k,d=today();if(k==='in'&&b.dataset.enter)OFX.enter=Date.now();if(k==='out'){const g=outGate(S.me);if(!g.ok)return toast(g.txt)}b.disabled=true;
+  if(a==='punch'){const k=b.dataset.k,d=today();if(k==='in'&&b.dataset.enter){OFX.enter=Date.now();ofPopClose()}if(k==='out'){const g=outGate(S.me);if(!g.ok)return toast(g.txt)}b.disabled=true;
     const ok=await save(()=>db.doc('checkins/'+S.me.id).set({empId:S.me.id,log:{[d]:{[k]:firebase.firestore.FieldValue.serverTimestamp()}}},{merge:true}),k==='in'?'اتسجّل حضورك':'اتسجّل انصرافك');if(!ok)b.disabled=false;return}
   if(a==='seedTeam'){b.disabled=true;const bt=db.batch();SEED.forEach(([id,name,roles])=>bt.set(db.doc('employees/'+id),{name,roles,role:roles[0],phone:'',email:''}));bt.set(db.doc('fin/main'),{photoPartner:'abdo-adel'},{merge:true});if(!await save(()=>bt.commit(),'الفريق اتضاف'))b.disabled=false;return}
   if(a==='slip')return sheetSlip(b.dataset.id);
@@ -4090,7 +4111,7 @@ if(dl.w1<=dl.w0)return toast('نهاية الشغل لازم تكون بعد ب�
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chat_in'&&!/Android|iPhone|iPad/.test(navigator.userAgent)){e.preventDefault();sendMsg();return}if(e.key==='Enter'&&e.target.id==='qa_name'){e.preventDefault();document.querySelector('[data-act="quickAdd"]')?.click()}});
 /* ---------- تثبيت التطبيق على الموبايل ---------- */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alarm'){toast(e.data.title||'⏰ منبه');ringOnce();setTimeout(ringOnce,3600);setTimeout(ringOnce,7200);return}if(e.data?.type==='open'){const u=new URL(e.data.url,location.href);if(S.started)openFromHash(u.hash);return}if(e.data?.type!=='update'||document.getElementById('updBar'))return;const d=document.createElement('div');d.id='updBar';
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alarm'){toast(e.data.title||'⏰ منبه');ringOnce();setTimeout(ringOnce,3600);setTimeout(ringOnce,7200);return}if(e.data?.type==='open'){const u=new URL(e.data.url,location.href);if(S.started)openFromHash(u.hash);return}if(e.data?.type!=='update'||document.getElementById('updBar'))return;if(!UPQ.active()&&!document.getElementById('sheetRoot')?.innerHTML&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))&&Date.now()-(S._lastAct||0)>4000)return location.reload();const d=document.createElement('div');d.id='updBar';
     d.innerHTML='<div class="install" style="position:fixed;top:0;left:0;right:0;z-index:30;padding-top:calc(10px + env(safe-area-inset-top,0px))"><div class="grow"><b>فيه نسخة جديدة من التطبيق</b></div><button class="btn sm" onclick="location.reload()">تحديث</button></div>';document.body.appendChild(d)})}
 (function(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone)return;
   let off=false;try{off=localStorage.getItem('installOff')==='1'}catch(_){}if(off)return;
