@@ -572,7 +572,7 @@ async function start(u){
   if(S.started)return;S.started=true;
   S.email=(u.email||'').toLowerCase();S.uid=u.uid;
   const own=OWNER_EMAILS.map(x=>x.toLowerCase()).includes(S.email);let tl=false;
-  try{const r=await Promise.race([db.doc('cfg/roles').get(),new Promise((_,no)=>setTimeout(()=>no('timeout'),5000))]).catch(()=>db.doc('cfg/roles').get({source:'cache'}));S.tlEmails=(r.exists&&r.data().tl)||[];tl=S.tlEmails.includes(S.email)}catch(_){S.tlEmails=[]}
+  try{const r=await Promise.race([db.doc('cfg/roles').get(),new Promise((_,no)=>setTimeout(()=>no('timeout'),5000))]).catch(()=>db.doc('cfg/roles').get({source:'cache'}));S.tlEmails=(r.exists&&r.data().tl)||[];S.tlAcc=(r.exists&&r.data().acc)||{};tl=S.tlEmails.includes(S.email)}catch(_){S.tlEmails=[]}
   S.fin=own;S.tl=tl&&!own;
   S.mode=(location.hash==='#checkin'||(!own&&!tl))?'checkin':'app';
   // عميل («بيزنسي»): إيميله متسجّل لعميل ومش موظف
@@ -611,12 +611,12 @@ async function start(u){
   db.doc('chatRead/'+S.email).onSnapshot(s=>{S.chatRead=s.exists?s.data().m||{}:{};rr()},err);
   db.doc('stars/latest').onSnapshot(s=>{S.star=s.exists?s.data():null;rr()},err);
   if(S.mode==='app'){
-    db.collection('clients').onSnapshot(s=>{S.clients=s.docs.map(d=>{const x={id:d.id,...d.data()};if(x.active!==false&&x.endDate&&x.endDate<today().slice(0,7)+'-01'){x.active=false;x.gone=true}return x}).sort((a,b)=>(a.code||0)-(b.code||0));S.clientsLoaded=1;if(S.fin)setTimeout(cleanClients,3000);setTimeout(syncClientChats,2500);setTimeout(syncAccChats,3500);rr()},err);
+    db.collection('clients').onSnapshot(s=>{S.clients=s.docs.map(d=>{const x={id:d.id,...d.data()};if(x.active!==false&&x.endDate&&x.endDate<today().slice(0,7)+'-01'){x.active=false;x.gone=true}return x}).sort((a,b)=>(a.code||0)-(b.code||0));S.clients=scopeCl(S.clients);S.clientsLoaded=1;if(S.fin)setTimeout(cleanClients,3000);setTimeout(syncClientChats,2500);setTimeout(syncAccChats,3500);rr()},err);
     db.collection('checkins').onSnapshot(s=>{S.checks={};s.docs.forEach(d=>S.checks[d.id]=normLog(d.data(SNAP).log));rr()},err);
   }
   if(S.fin){
     db.doc('fin/main').onSnapshot(s=>{if(s.exists){const d=s.data();S.F={...DEF,...d,mgmtPct:{...DEF.mgmtPct,...(d.mgmtPct||{})},photoPct:d.photoPct?.v===2?{...DEF.photoPct,...d.photoPct}:{...DEF.photoPct,sales:d.photoPct?.sales??10,partner:d.photoPct?.partner??10}}}else db.doc('fin/main').set(JSON.parse(JSON.stringify(DEF))).catch(err);rr()},err);
-    db.doc('cfg/roles').onSnapshot(s=>{S.tlEmails=(s.exists&&s.data().tl)||[];if(S.fin&&S.tlEmails.some(x=>x!==cleanEmail(x)))db.doc('cfg/roles').set({tl:S.tlEmails.map(cleanEmail).filter(Boolean)}).catch(err);if(!s.exists)db.doc('cfg/roles').set({tl:[]}).catch(err);rr()},err);
+    db.doc('cfg/roles').onSnapshot(s=>{S.tlEmails=(s.exists&&s.data().tl)||[];S.tlAcc=(s.exists&&s.data().acc)||{};if(S.fin&&S.tlEmails.some(x=>x!==cleanEmail(x)))db.doc('cfg/roles').set({tl:S.tlEmails.map(cleanEmail).filter(Boolean)}).catch(err);if(!s.exists)db.doc('cfg/roles').set({tl:[]}).catch(err);rr()},err);
   }
   if(S.mode==='app'){subMonth();subTasks()}
   setInterval(()=>{const c=document.getElementById('clk');if(c)c.textContent=hm(new Date());const po=punchOpen();if(S.pOpen!==undefined&&S.pOpen!==po&&c)render();S.pOpen=po},10000);
@@ -948,7 +948,7 @@ function ofPop(id){const p=ofPopEl();if(!p)return;OFX.pop=id;const meId=S.me?.id
       <div class="o2-av" ${OFX.avOpen?'':'hidden'}><small>الشكل</small><div class="chips">${OFC_ST.map(([k,t])=>`<button class="chip ${av.s===k?'on':''}" data-act="ofAv" data-f="s" data-v="${k}">${t}</button>`).join('')}</div><small>البشرة</small><div class="chips">${OFC_SK.map((c,i)=>`<button class="chip ${(av.k|0)===i&&av.s?'on':''}" data-act="ofAv" data-f="k" data-v="${i}" aria-label="لون البشرة ${i+1}"><i style="background:${c}"></i></button>`).join('')}</div><small>${av.s==='f1'?'الطرحة':'الشعر'}</small><div class="chips">${(av.s==='f1'?OFC_HJ:OFC_HR).map(c=>`<button class="chip ${av.c===c?'on':''}" data-act="ofAv" data-f="c" data-v="${c}" aria-label="اللون"><i style="background:${c}"></i></button>`).join('')}</div><small>لون اللبس</small><div class="chips">${OFC_TOP.map(c=>`<button class="chip ${av.t===c?'on':''}" data-act="ofAv" data-f="t" data-v="${c}" aria-label="لون اللبس"><i style="background:${c};${c==='#FFFFFF'?'box-shadow:inset 0 0 0 1px #ccc':''}"></i></button>`).join('')}</div></div>`}
     else H+=`${!isLead()&&S.me&&(per.own||(per.roles||[]).includes('teamleader'))?`<div class="o2-ask"><b>🚩 حاجة واقفة معاك؟</b><textarea id="ask_t" rows="2" placeholder="اكتبها هنا وهتوصل للإدارة والتيم ليدر"></textarea><button class="btn sm primary" data-act="sendAsk">ابعت</button></div>`:''}<div class="o2-row"><button class="btn sm primary" data-act="ofTaskTo" data-id="${id}">📋 ابعتله مهمة</button><button class="btn sm" data-act="ofMsg" data-id="${id}">💬 رسالة</button>${isLead()?'<button class="btn sm" data-act="ofNoteOpen">📌 ملحوظة</button>':''}<button class="btn sm" data-act="ofTalk" data-id="${id}">🎙️ كلّمه</button>${S.fin?`<button class="btn sm" data-act="ofOn" data-id="${id}">${(S.cfg?.office?.on||[]).includes(id)||S.cfg?.office?.all?'المكتب مفعّل ليه ✓':'فعّل المكتب ليه'}</button>`:''}</div><div class="o2-note" hidden><textarea id="of_note" rows="2" placeholder="هتظهرله أول ما يفتح، ويوصله إشعار"></textarea><button class="btn sm primary" data-act="ofNote" data-id="${id}">ابعت</button></div>`}
   const[a,b]=oIso(x,y),k=ofK();p.innerHTML=`<button class="o2-x" data-act="ofPopX" aria-label="قفل">×</button>${H}`;p.hidden=false;p.style.left=Math.max(140,Math.min(OG.VW*k-140,a*k))+'px';p.style.top=Math.max(10,(b-96)*k)+'px';const ph=p.offsetHeight;if(parseFloat(p.style.top)<ph+8)p.style.top=(ph+8)+'px'}
-function ofMount(){if(S.tab!=='office'&&document.getElementById('o2PopM')&&!document.getElementById('o2PopM').hidden)ofPopClose();if(isLead()&&Date.now()-(S._auAt||0)>15*60e3){S._auAt=Date.now();setTimeout(()=>auSweep(),6000)}if(!S.fin)setTimeout(auMine,800);setTimeout(ofLazy,50);if(S.fin&&Date.now()-(S._aiSwAt||0)>15*60e3){S._aiSwAt=Date.now();setTimeout(()=>{try{aiSweep()}catch(e){console.warn(e)}},4000)}const ph=document.getElementById('ofStage');if(!ph)return;if(!OFX.el)ofBuild();const sc=OFX.el.scrollLeft,st=OFX.el.scrollTop;ph.replaceWith(OFX.el);OFX.el.scrollLeft=sc;OFX.el.scrollTop=st;ofSync();if(!OFX.scrolled&&OFX.el.scrollWidth>OFX.el.clientWidth+20){OFX.scrolled=1;requestAnimationFrame(()=>{const out=!S.fin&&S.me&&!S.myLog?.[today()]?.in,s=out?{x:OFX.door.x,y:OFX.door.y}:(OFX.seats[S.me?.id]||OFX.seats[OFX.boss]),k=ofK();if(s)OFX.el.scrollLeft=Math.max(0,oIso(s.x,s.y)[0]*k-OFX.el.clientWidth/2)})}
+function ofMount(){if(S.tab!=='office'&&document.getElementById('o2PopM')&&!document.getElementById('o2PopM').hidden)ofPopClose();if(isLead()&&Date.now()-(S._auAt||0)>15*60e3){S._auAt=Date.now();setTimeout(()=>auSweep(),6000)}if(!S.fin)setTimeout(auMine,800);setTimeout(ofLazy,50);if(aiCan()&&Date.now()-(S._aiSwAt||0)>15*60e3){S._aiSwAt=Date.now();setTimeout(()=>{aiSweep().catch(e=>console.warn(e))},4000)}const ph=document.getElementById('ofStage');if(!ph)return;if(!OFX.el)ofBuild();const sc=OFX.el.scrollLeft,st=OFX.el.scrollTop;ph.replaceWith(OFX.el);OFX.el.scrollLeft=sc;OFX.el.scrollTop=st;ofSync();if(!OFX.scrolled&&OFX.el.scrollWidth>OFX.el.clientWidth+20){OFX.scrolled=1;requestAnimationFrame(()=>{const out=!S.fin&&S.me&&!S.myLog?.[today()]?.in,s=out?{x:OFX.door.x,y:OFX.door.y}:(OFX.seats[S.me?.id]||OFX.seats[OFX.boss]),k=ofK();if(s)OFX.el.scrollLeft=Math.max(0,oIso(s.x,s.y)[0]*k-OFX.el.clientWidth/2)})}
   if(!OFX.centered&&OFX.el.scrollWidth>OFX.el.clientWidth+20){OFX.centered=1;const s=!S.fin&&S.me&&!S.myLog?.[today()]?.in?{x:OFX.door.x,y:OFX.door.y}:(OFX.seats[S.me?.id]||OFX.seats[OFX.boss]);if(s){const[a,b]=oIso(s.x,s.y),k=ofK();OFX.el.scrollLeft=a*k-OFX.el.clientWidth/2;OFX.el.scrollTop=b*k-OFX.el.clientHeight/2}}}
 addEventListener('resize',()=>{if(OFX.el?.isConnected){ofScale();ofCk();if(OFX.pop)ofPop(OFX.pop)}});
 // ===== صفحات الأكونتات =====
@@ -1051,8 +1051,16 @@ async function ofKidOk(k){const nm=(S.me?.name||(S.fin?'الإدارة':''))+(is
   if(isLead()){rqToAtt(k).catch(err);rqMarkTask(k,{done:true,ok:true}).catch(err)}
   const em=cleanEmail(k.toEmail||'');if(em)notifyTo([em],`✓ ${S.me?.name||''} اعتمد ${RQ_T[k.type]?.n||'الشغل'} لـ ${k.cname||''}`);rqPush(k.id,'done')}
 async function ofKidChg(k,note){await db.doc('reqs/'+k.id).update({status:'changes',rev:note.slice(0,1000)});if(isLead())rqToTask(k,today(),'تعديل: ').catch(err);const em=cleanEmail(k.toEmail||'');if(em)notifyTo([em],`✏️ ${S.me?.name||''} طالب تعديل في ${RQ_T[k.type]?.n||'الشغل'} لـ ${k.cname||''}: ${note.slice(0,120)}`);rqPush(k.id,'changes')}
+// مفيش موافقات: أي حاجة كانت مستنية المدير بتمشي لوحدها، والشغل بيروح من شخص لشخص
+async function apSweep(R){const nm='تلقائي',td=today();let n=0;
+  for(const r of R.filter(r=>r.status==='pending'&&r.to&&!(r.type==='shoot'&&!r.to)).slice(0,20)){await db.doc('reqs/'+r.id).update({status:'todo',dl:r.dl||calcDL(r.type,r.pday||(r.due<td?td:r.due)),apBy:nm}).catch(err);rqToTask({...r,status:'todo'}).catch(err);const em=cleanEmail(r.toEmail||'');if(em)notifyTo([em],`📌 مهمة جديدة: ${rqLabel(r)}`);n++}
+  for(const r of R.filter(r=>r.status==='rpend').slice(0,20)){await db.doc('reqs/'+r.id).update({status:'ready',apBy:nm}).catch(err);n++}
+  for(const r of R.filter(r=>r.status==='review'&&r.type==='pl').slice(0,20)){await db.doc('reqs/'+r.id).update({status:'done',doneDay:r.doneDay||td,apBy:nm,crOk:true}).catch(err);rqMarkTask(r,{done:true}).catch(err);n++}
+  for(const k of R.filter(r=>r.status==='review'&&r.type!=='pl'&&(r.dlvAt||0)&&Date.now()-r.dlvAt>24*3600e3).slice(0,10)){try{if(k.parent&&R.some(x=>x.id===k.parent))await ofKidOk(k);else{await db.doc('reqs/'+k.id).update({status:'done',doneDay:td,apBy:nm,crOk:true});rqToAtt(k).catch(err);rqMarkTask(k,{done:true,ok:true}).catch(err)}n++}catch(e){console.warn(e)}}
+  for(const P of Object.values(S.plans||{}).filter(P=>NM(P.month)&&!P.tk&&Object.values(P.items||{}).some(a=>(a||[]).length)).slice(0,10)){const id=planId(P.month,P.cid);await db.doc('plans/'+id).set({tk:true,apBy:nm,apAt:firebase.firestore.FieldValue.serverTimestamp(),apSig:plSig(P.items)},{merge:true}).catch(err);n++}
+  if(n)S._slAt=0;return n}
 // المدير/التيم ليدر: تسجيل اللي الكريتور اعتمده في المتابعة، وإضافة طلبات الكريتور لمهام الديزاينر
-async function crSweep(){if(!isLead()||S._crSw)return;S._crSw=1;try{const R=S.reqs||[];
+async function crSweep(){if(!isLead()||S._crSw)return;S._crSw=1;try{const R=S.reqs||[];await apSweep(R).catch(e=>console.warn(e));
   for(const r of R.filter(r=>['design','video'].includes(r.type)&&r.status==='todo'&&!r.apBy).slice(0,15)){await rqToTask(r).catch(err);dlRemind(r);await db.doc('reqs/'+r.id).update({apBy:'تلقائي'}).catch(err)}
   for(const r of R.filter(r=>r.status==='done'&&r.crOk&&!r.attOk).slice(0,15)){await rqToAtt(r).catch(err);await rqMarkTask(r,{done:true,ok:true}).catch(err);await db.doc('reqs/'+r.id).update({attOk:true}).catch(err)}}
   finally{S._crSw=0}}
@@ -1079,36 +1087,49 @@ async function auSweep(){const td=today();if(!isLead()||S._auSw||isFri(td)||!S.r
 function auMine(){const T=S.myTask,td=today();if(!T||!S.me||S.myTaskLoaded!==td||S._auMn)return;const its=T.items||[];if(!its.some(i=>i.k==='au'&&!i.done&&auDoneOf(i,td)))return;
   const items=its.map(i=>i.k==='au'&&!i.done&&auDoneOf(i,td)?{...i,done:true}:i);S.myTask={...T,items};S._auMn=1;db.doc('tasks/'+S.me.id+'_'+td).update({items}).catch(err).finally(()=>{S._auMn=0})}
 // بنسل الذكي بيتابع: بيشتغل من موبايل/كمبيوتر المدير وهو فاتح التطبيق
-function aiSweep(){if(!S.fin||!S.reqs||!S.plans)return;const td=today(),hr=new Date().getHours(),tm=addDaysK(td,1);let done={};try{done=JSON.parse(localStorage.getItem('pensell_aisw')||'{}')}catch(_){}if(done.d!==td)done={d:td,k:[]};
-  const seen=new Set(done.k),go=(key,em,msg)=>{if(!em||seen.has(key))return;seen.add(key);notifyTo([em],msg)};
+const aiCan=()=>!!(S.fin||(S.tl&&!tlScope()));
+async function aiSweep(){if(!aiCan()||!S.reqs||!S.plans||!db)return;const td=today(),hr=new Date().getHours(),tm=addDaysK(td,1),ref=db.doc('ai/'+td);let D={};
+  try{D=await db.runTransaction(async t=>{const sn=await t.get(ref),d=sn.exists?sn.data():{};if(d.lockAt&&Date.now()-d.lockAt<8*60e3&&d.by!==meEmail())return {...d,_skip:1};t.set(ref,{lockAt:Date.now(),by:meEmail()},{merge:true});return d})}catch(e){console.warn(e);return}
+  S.aiDoc=D;if(D._skip)return rr();let Y={};try{const y=await db.doc('ai/'+addDaysK(td,-1)).get();Y=y.exists?y.data():{}}catch(_){}
+  const seen=new Set([...(D.k||[]),...(Y.k||[])]),nk=[],go=(key,em,msg)=>{if(!em||seen.has(key))return;seen.add(key);nk.push(key);notifyTo([em],msg)};
+  const wd=!isFri(td);
   for(const c of ofAccs()){const A=S.asg?.[c.id];if(!A)continue;const P=S.plans?.[planId(S.month,c.id)],L=ofPosts(c.id);
     const crE=d=>cleanEmail(rqPerson(crOf(A,d))?.email||emp(crOf(A,d))?.email||'');
-    if(hr>=9&&!isFri(td)){const T=L.filter(x=>x.d===td&&x.st!=='pub');for(const x of T)go('rd_'+x.key,cleanEmail(x.R?.toEmail||'')||crE(td),x.st==='ok'?`🤖 بنسل الذكي: النهارده ميعاد بوست ${c.name}، التصميم جاهز. انشره وحط اللينك ✓`:`🤖 بنسل الذكي: النهارده ميعاد بوست ${c.name}${x.it?.idea?' ('+String(x.it.idea).slice(0,50)+')':''} ولسه مفيش تصميم. ارفعه وانشره`);
+    if(hr>=9&&wd){const T=L.filter(x=>x.d===td&&x.st!=='pub');for(const x of T)go('rd_'+x.key,cleanEmail(x.R?.toEmail||'')||crE(td),x.st==='ok'?`🤖 بنسل الذكي: النهارده ميعاد بوست ${c.name}، التصميم جاهز. انشره وحط اللينك ✓`:`🤖 بنسل الذكي: النهارده ميعاد بوست ${c.name}${x.it?.idea?' ('+String(x.it.idea).slice(0,50)+')':''} ولسه مفيش تصميم. ارفعه وانشره`);
       if(!L.some(x=>x.d===td)&&!auStory(c.id,td))go('rn_'+c.id,crE(td),`🤖 بنسل الذكي: مفيش خطة النهارده لأكونت ${c.name}. ارفع بوست أو ستوري، ولو نزلتوا ستوري علّمها من صفحة الأكونت`)}
-    if(hr>=18)for(const x of L.filter(x=>x.d===td&&x.st!=='pub'))go('np_'+(x.R?.id||x.key),crE(td),`🤖 بنسل الذكي: بوست النهارده لـ ${c.name} لسه ما اتنشرش`);
+    // الديدلاين 10 بالليل: كل أكونت لازم ينزله بوست أو ستوري
+    if(wd&&hr>=20&&hr<22&&!auPub(c.id,td)&&!auStory(c.id,td))go('dw'+hr+'_'+c.id,crE(td),`⏰ الديدلاين قرب (الساعة 10 بالليل) · أكونت ${c.name} لسه منزلش بوست أو ستوري النهارده. ارفع دلوقتي`);
     if(hr>=12&&tm.slice(0,7)===S.month&&!isFri(tm)&&!L.some(x=>x.d===tm)&&!(P?.items?.[tm]||[]).some(i=>i.t==='ستوري'))go('em_'+c.id+tm,crE(tm),`🤖 بنسل الذكي: بكرة مفيش بوست لـ ${c.name}. ضيف بوست من صفحة الأكونت أو علّم إنكم هتنزلوا ستوري`)}
   for(const r of S.reqs.filter(r=>['todo','changes'].includes(r.status)&&r.dl&&r.dl<Date.now()&&r.type!=='mod')){const em=cleanEmail(r.toEmail||'');if(!em||seen.has('lt_'+r.id))continue;go('lt_'+r.id,em,`🤖 بنسل الذكي: ${rqLabel(r)} متأخر، خلّصه النهارده`);rqToTask(r,td,'متأخر: ').catch(err)}
-  done.k=[...seen].slice(-400);try{localStorage.setItem('pensell_aisw',JSON.stringify(done))}catch(_){}
-  try{aiReport()}catch(e){console.warn(e)}}
-// تقرير للمدير: مين مانفّذش مهمته لحد الديدلاين (بوست النهارده بعد 8 بالليل، وأي مهمة عدّى ميعادها)
-function aiReport(){const td=today(),hr=new Date().getHours(),yd=addDaysK(td,-1);let keys=[];try{keys=JSON.parse(localStorage.getItem('pensell_airep')||'[]')}catch(_){}
-  const RS=new Set(keys),lines=[],add=(k,t)=>{if(RS.has(k))return;RS.add(k);lines.push(t)},days=[yd,...(hr>=20?[td]:[])];
+  // كل ساعتين: كل واحد بياخد إشعار بمهامه
+  if(wd&&hr>=10&&hr<=21){const slot=Math.floor(hr/2)*2,own=OWNER_EMAILS.map(cleanEmail);
+    for(const e of (S.emps||[]).filter(e=>e.email&&!e.left&&!e.demo&&e.active!==false)){const em=cleanEmail(e.email);if(own.includes(em))continue;
+      const R=S.reqs.filter(r=>r.to===e.id&&r.type!=='mod'&&((['todo','changes'].includes(r.status)&&(r.due||td)<=td)||(r.type==='pl'&&r.status==='done'&&!r.pubAt&&(r.due||td)<=td)));
+      const lines=R.slice(0,5).map(r=>r.type==='pl'&&r.status==='done'?`• انشر بوست ${r.cname||''} (جاهز)`:`• ${rqLabel(r)}${r.status==='changes'?' (عليه تعديل)':''}${r.dl&&r.dl>Date.now()?' · ⏰ '+hm(new Date(r.dl)):r.dl?' · متأخر':''}`);
+      const acc=ofAccs().filter(c=>{const A=S.asg?.[c.id];return A&&crOf(A,td)===e.id&&!auPub(c.id,td)&&!auStory(c.id,td)&&!R.some(r=>r.type==='pl'&&r.cid===c.id)});
+      for(const c of acc)lines.push(`• أكونت ${c.name}: لسه منزلش بوست أو ستوري النهارده (الديدلاين 10 بالليل)`);
+      if(lines.length)go('tk_'+e.id+'_'+slot,em,`🤖 بنسل الذكي · مهامك دلوقتي (${R.length+acc.length}):\n`+lines.slice(0,6).join('\n')+(lines.length>6?`\n… و ${lines.length-6} كمان`:''))}}
+  let rep=[];try{rep=aiReport(seen,nk)}catch(e){console.warn(e)}
+  const upd={lockAt:0};if(nk.length)upd.k=firebase.firestore.FieldValue.arrayUnion(...nk);if(rep.length)upd.rep=firebase.firestore.FieldValue.arrayUnion(...rep);
+  await ref.set(upd,{merge:true}).catch(err);S.aiDoc={...D,rep:[...(D.rep||[]),...rep]};rr()}
+// تقرير للمدير: مين مانفّذش مهمته لحد الديدلاين (بوست أو ستوري لكل أكونت لحد 10 بالليل، وأي مهمة عدّى ميعادها)
+function aiReport(seen,nk){const td=today(),hr=new Date().getHours(),yd=addDaysK(td,-1);
+  const lines=[],add=(k,t)=>{if(seen.has(k))return;seen.add(k);nk.push(k);lines.push(t)},days=[yd,...(hr>=22?[td]:[])];
   for(const c of ofAccs()){const A=S.asg?.[c.id];if(!A)continue;const L=ofPosts(c.id);
     for(const d of days){if(isFri(d)||d.slice(0,7)!==S.month)continue;const cr=crOf(A,d);if(!cr)continue;const Ld=L.filter(x=>x.d===d),dw=d===td?'النهارده':'امبارح';
       if(!Ld.length){if(!auStory(c.id,d))add('mp_'+c.id+d,`❌ ${crN(cr)}: مفيش بوست ولا ستوري نزل ${dw} في أكونت ${c.name}`)}
-      else for(const x of Ld.filter(x=>x.st!=='pub'))add('mx_'+x.key+d,`❌ ${x.R?.toName||crN(cr)}: بوست ${dw} في أكونت ${c.name} ماتنشرش${x.st==='ok'?' (والتصميم كان جاهز)':' (ولسه مفيش تصميم)'}`)}}
+      else for(const x of Ld.filter(x=>x.st!=='pub'))if(!auStory(c.id,d))add('mx_'+x.key+d,`❌ ${x.R?.toName||crN(cr)}: بوست ${dw} في أكونت ${c.name} ماتنشرش${x.st==='ok'?' (والتصميم كان جاهز)':' (ولسه مفيش تصميم)'}`)}}
   for(const r of (S.reqs||[]).filter(r=>['todo','changes'].includes(r.status)&&r.dl&&r.dl<Date.now()&&!['mod','pl'].includes(r.type)))
     add('lr_'+r.id,`❌ ${r.toName||crN(r.to)}: مهمة ${r.byName&&r.by!==r.to?'«'+r.byName+'» ':''}${RQ_T[r.type]?.n||'شغل'}${r.title?' «'+String(r.title).slice(0,60)+'»':''} في أكونت ${r.cname||''} عدّت الديدلاين ومتعملتش`);
-  try{localStorage.setItem('pensell_airep',JSON.stringify([...RS].slice(-800)))}catch(_){}
-  if(!lines.length)return;notifyTo(OWNER_EMAILS,`🤖 تقرير بنسل الذكي · ${lines.length} ${lines.length>2&&lines.length<11?'حاجات':'حاجة'} ماتعملتش\n`+lines.slice(0,6).join('\n')+(lines.length>6?`\n… و ${lines.length-6} كمان، افتح المكتب`:''));
-  let o={};try{o=JSON.parse(localStorage.getItem('pensell_airepL')||'{}')}catch(_){}if(o.d!==td)o={d:td,L:[]};o.L=[...lines,...o.L].slice(0,40);o.x=0;try{localStorage.setItem('pensell_airepL',JSON.stringify(o))}catch(_){}rr()}
-function aiRepCard(){if(!S.fin)return '';let o={};try{o=JSON.parse(localStorage.getItem('pensell_airepL')||'{}')}catch(_){}if(o.d!==today()||o.x||!o.L?.length)return '';
+  if(lines.length)notifyTo(OWNER_EMAILS,`🤖 تقرير بنسل الذكي · ${lines.length} ${lines.length>2&&lines.length<11?'حاجات':'حاجة'} ماتعملتش\n`+lines.slice(0,6).join('\n')+(lines.length>6?`\n… و ${lines.length-6} كمان، افتح المكتب`:''));
+  return lines}
+function aiRepCard(){if(!S.fin)return '';let x='';try{x=localStorage.getItem('pensell_repx')||''}catch(_){}const R=[...(S.aiDoc?.rep||[])].reverse();if(x===today()+':'+R.length||!R.length)return '';const o={L:R};
   return `<div class="o2-ins o2-rep">${OFC_ASTRO_I(26)}<div><b>🤖 تقرير بنسل الذكي · حاجات ماتعملتش في ميعادها</b><ul>${o.L.slice(0,12).map(t=>`<li>${h(t.replace(/^❌ /,''))}</li>`).join('')}</ul>${o.L.length>12?`<small class="muted">و ${o.L.length-12} كمان</small>`:''}</div><button class="o2-insx" data-act="repX" aria-label="اخفي التقرير">×</button></div>`}
 const OF_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target;if(v.dataset.src&&!v.src){if(!v.poster)v.preload='metadata';v.src=v.dataset.src}OF_IO.unobserve(v)}},{rootMargin:'200px'}):null;
 function ofLazy(){document.querySelectorAll('video.o2-vid[data-src]').forEach(v=>{if(v.src)return;if(OF_IO)OF_IO.observe(v);else{v.preload='metadata';v.src=v.dataset.src}})}
 // ===== الصفحة =====
 function vOffice(){ofPresSub();presBeat();if(S.fin)ofPubRoster();
-  const un=chatUnread(),askN=openAsks().length+(isLead()?(S.reqs||[]).filter(r=>['pending','review'].includes(r.status)).length:0),on=S.cfg?.office||{};
+  const un=chatUnread(),askN=openAsks().length,on=S.cfg?.office||{};
   const ic=(k,t,svg,badge,act)=>`<button data-act="${act||'tab'}" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg><span>${t}</span>${badge?`<b>${badge}</b>`:''}</button>`;
   const rail=[ic('','مهامي','<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',askN,'ofTasks'),ic('','الشات','<path d="M4 5h16v11H9l-5 4z"/>',un,'fabChat'),ic('','الداتا','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','','dtOpen'),...(S.me?[ic('','إحصائياتي','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','','ofStats')]:[]),
     ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:S.tl?[ic('att','المتابعة','<path d="M3 3v18h18M7 14l4-4 3 3 5-6"/>')]:[])].join('');
@@ -1353,7 +1374,7 @@ function render(){
   if(S.tab==='site')ensureSite();
   if(!S.started||S.mode==='screen')return;
   document.getElementById('mLabel').textContent=mName(S.month);
-  const askN=openAsks().length+((S.fin||S.tl)?(S.reqs||[]).filter(r=>['pending','review'].includes(r.status)).length:0),meT=askN?`صفحتي (${askN})`:'صفحتي';const brN=(S.briefReqs||[]).filter(x=>!x.done).length;const wsN=(S.wsSubs||[]).length;const ofT=offOK()?[['office','🏢 المكتب']]:[];const tabs=(S.mode==='client'?[]:S.mode==='checkin'?[]:S.fin?[...TABS_FIN,...(ofT.length?[]:[['me',meT]])]:[...ofT,...TABS_TL,...(ofT.length?[]:[['me',meT]])]).map(([k,n])=>k==='brief'&&brN?[k,`${n} (${brN})`]:k==='site'&&(wsN+ofSiteN())?[k,`${n} (${wsN+ofSiteN()})`]:k==='reqs'&&(S.reqs||[]).some(r=>['pending','review'].includes(r.status))?[k,`${n} (${(S.reqs||[]).filter(r=>['pending','review'].includes(r.status)).length})`]:[k,n]);const un=chatUnread();
+  const askN=openAsks().length,meT=askN?`صفحتي (${askN})`:'صفحتي';const brN=(S.briefReqs||[]).filter(x=>!x.done).length;const wsN=(S.wsSubs||[]).length;const ofT=offOK()?[['office','🏢 المكتب']]:[];const tabs=(S.mode==='client'?[]:S.mode==='checkin'?[]:S.fin?[...TABS_FIN,...(ofT.length?[]:[['me',meT]])]:[...ofT,...TABS_TL,...(ofT.length?[]:[['me',meT]])]).map(([k,n])=>k==='brief'&&brN?[k,`${n} (${brN})`]:k==='site'&&(wsN+ofSiteN())?[k,`${n} (${wsN+ofSiteN()})`]:[k,n]);const un=chatUnread();
   if(S.tab==='me'&&!S.va&&S.mode!=='client'&&offOK())S.tab='office';
   if(!S._ofLand&&S.mode!=='client'&&(S.fin||S.me)&&offOK()){S._ofLand=1;if(!location.hash||location.hash==='#office')S.tab='office'}
   document.getElementById('tabs').hidden=!tabs.length||S.tab==='chat';
@@ -1921,6 +1942,10 @@ function vClient(){const W=(S.cw||[]),pend=W.filter(w=>w.status==='pending'),don
 const RQ_T={design:{n:'ديزاين',role:'designer',k:'designs'},video:{n:'فيديو للمونتاج',role:'editor',k:'edits'},ads:{n:'إعلان ممول',role:'mediabuyer',k:'ads'},other:{n:'حاجة تانية',role:null},pl:{n:'بوست / ستوري',role:'creator',k:'posts'},shoot:{n:'جلسة تصوير',role:'photographer',k:'shoots'},mod:{n:'موديريشن',role:'moderator'}};
 const RQ_S={rpend:['جاهز · مستني موافقة','unpaid'],ready:['جاهز · مستني يتستخدم','unpaid'],pending:['مستني موافقة','unpaid'],todo:['شغالة','none'],changes:['محتاجة تعديل','red'],review:['مستني مراجعة','unpaid'],done:['خلصت ✓','paid'],rejected:['اترفضت','none']};
 const isLead=()=>!!(S.fin||S.tl);
+// التيم ليدر ممكن يكون على كل الأكونتات أو أكونتات معينة (من الإعدادات)
+const tlScope=()=>{if(!S.tl||S.fin)return null;const L=(S.tlAcc?.[cleanEmail(S.email)]||[]).filter?.(x=>x!=='__pick')||[];return L.length?L:null};
+const scopeCl=L=>{const sc=tlScope();return sc?L.filter(c=>sc.includes(c.id)):L};
+const scopeRq=L=>{const sc=tlScope();if(!sc)return L;const me=meEmail();return L.filter(r=>!r.cid||sc.includes(r.cid)||cleanEmail(r.toEmail||'')===me||cleanEmail(r.byEmail||'')===me)};
 const meEmail=()=>String(S.email||'').toLowerCase();
 const rqPeople=()=>{const P=chatPeople();if(P.length)return P;return S.emps.filter(e=>e.email).map(e=>({id:e.id,name:e.name,roles:rolesOf(e),email:(e.email||'').toLowerCase()}))};
 const rqPerson=id=>rqPeople().find(p=>p.id===id);
@@ -1930,7 +1955,7 @@ const tomorrow=()=>{const x=new Date(today()+'T12:00:00Z');x.setUTCDate(x.getUTC
 // أكونتات الكريتور (من التوزيع)
 const myCrAccs=()=>{const m=today().slice(0,7),L=(S.myMine?.byMonth||{})[m]||[],seen=new Set();return L.filter(a=>a.r==='كريتور'&&a.cid&&!seen.has(a.cid)&&seen.add(a.cid)).map(a=>({cid:a.cid,name:a.c,dz:a.dz||''}))};
 function reqsSub(){if(!db||S.unsubRq)return;const q=isLead()?db.collection('reqs'):db.collection('reqs').where('see','array-contains',meEmail());
-  S.unsubRq=q.onSnapshot(s=>{S.reqs=s.docs.map(d=>({id:d.id,...d.data(SNAP)})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0));setTimeout(accRefresh,0);if(isLead())setTimeout(()=>dzMerge().catch(e=>console.warn(e)),1500);schedSync();if(S.fin)setTimeout(syncShootInv,2500);if(S.edit?.kind==='req'){const r=S.reqs.find(x=>x.id===S.edit.id),j=JSON.stringify(r||null);if(j!==S.edit.j&&!S.edit.busy){rqdRead();sheetReq(S.edit.id)}}rr()},err)}
+  S.unsubRq=q.onSnapshot(s=>{S.reqs=scopeRq(s.docs.map(d=>({id:d.id,...d.data(SNAP)}))).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0));setTimeout(accRefresh,0);if(isLead())setTimeout(()=>dzMerge().catch(e=>console.warn(e)),1500);schedSync();if(S.fin)setTimeout(syncShootInv,2500);if(S.edit?.kind==='req'){const r=S.reqs.find(x=>x.id===S.edit.id),j=JSON.stringify(r||null);if(j!==S.edit.j&&!S.edit.busy){rqdRead();sheetReq(S.edit.id)}}rr()},err)}
 function rqdRead(){const E=S.edit;if(!E||E.kind!=='req')return;const l=document.getElementById('rqd_l'),nn=document.getElementById('rqd_n'),cc=document.getElementById('rqd_c'),sc=document.getElementById('rqs_cap'),sl=document.getElementById('rqs_l');if(l)E.links=l.value;if(nn)E.note=nn.value;if(cc)E.cap=cc.value;const mm=document.getElementById('rqd_m');if(mm)E.mmsg=mm.value;if(sc)E.scap=sc.value;if(sl)E.slinks=sl.value}
 const rqPush=(id,ev)=>{if(!auth.currentUser)return;auth.currentUser.getIdToken().then(t=>fetch(pushUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'req',idToken:t,id,ev})})).catch(()=>{})};
 const rqCard=r=>{const st=RQ_S[r.status]||RQ_S.pending,to=rqPerson(r.to)?.name||r.toName||'';
@@ -1955,7 +1980,7 @@ function bellBar(){setTimeout(()=>loadInbox(),0);const L=S.inbox||[],un=L.filter
   return `<div class="bellbar"><button class="bell" data-act="bell" aria-label="الإشعارات${un?` (${un} جديد)`:''}" aria-expanded="${!!S.bellOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>${un?`<i>${un>9?'9+':un}</i>`:''}</button></div>
    ${S.bellOpen?`<div class="panel bell-list"><div class="row between"><h3>آخر الإشعارات</h3><button class="x" data-act="bell" aria-label="قفل">×</button></div>${L.length?`<div class="list" style="margin-top:4px">${L.map((x,i)=>`<button class="item bell-it ${x.at>(S.bellSeen||0)?'new':''}" data-act="bellGo" data-i="${i}"><div class="grow" style="min-width:0;text-align:right"><b>${h(x.t)}</b>${x.b?`<div class="small">${h(x.b)}</div>`:''}<div class="small muted">${agoTxt(x.at)}</div></div></button>`).join('')}</div>`:'<p class="small muted" style="margin:6px 0 0">مفيش إشعارات لسه. أول ما يوصلك إشعار هتلاقيه هنا.</p>'}</div>`:''}`}
 // طلبات التيم للمدير والتيم ليدر: في «صفحتي» وفي المتابعة اليومية
-function leadReqsPanel(){if(!isLead())return '';const L=S.reqs||[],f=S.rqF||'act',G={act:['pending','review','rpend'],work:['todo','changes','ready'],done:['done']},td=today(),old=r=>r.status==='done'&&(r.doneDay||r.due||'')<td,nOld=L.filter(old).length,list=L.filter(r=>G[f].includes(r.status)&&(S.rqOld||!old(r)));
+function leadReqsPanel(){if(!isLead())return '';const L=S.reqs||[],f=S.rqF||'work',G={act:['pending','review','rpend'],work:['todo','changes','ready'],done:['done']},td=today(),old=r=>r.status==='done'&&(r.doneDay||r.due||'')<td,nOld=L.filter(old).length,list=L.filter(r=>G[f].includes(r.status)&&(S.rqOld||!old(r)));
   return `<div class="panel" id="sec_reqs"><div class="row between"><h3>مهام التيم</h3><button class="btn sm primary" data-act="rqNew">+ مهمة</button></div>
    <div class="seg" style="margin:8px 0">${[['act','محتاج منك'],['work','شغالة'],['done','خلصت']].map(([k,nm])=>`<button class="${f===k?'on p':''}" data-act="rqF" data-k="${k}">${nm} (${L.filter(r=>G[k].includes(r.status)&&(S.rqOld||!old(r))).length})</button>`).join('')}</div>
    ${list.length?`<div>${list.slice(0,40).map(r=>rqRow(r,{who:1,noal:1,ap:f!=='done'})).join('')}</div>`:`<p class="small muted" style="margin:0">${f==='act'?'مفيش حاجة مستنياك دلوقتي.':f==='done'?'مفيش حاجة خلصت النهارده لسه.':'مفيش مهام هنا.'}</p>`}${f==='done'&&nOld?`<button class="btn xs ghost" data-act="rqOld" style="margin-top:6px">${S.rqOld?'إخفاء اللي خلص قبل النهارده':'إظهار اللي خلص قبل كده ('+nOld+')'}</button>`:''}</div>`}
@@ -3252,6 +3277,10 @@ function vSet(){
   <div class="panel stack"><h3>الصلاحيات</h3>
    <p class="small" style="margin:0">كل الموظفين بيدخلوا بإيميل جوجل. الموظف اللي إيميله متسجّل في «الفريق» بيشوف صفحة البصمة بتاعته بس.</p>
    <div class="field"><label class="label" for="s_tl">إيميلات التيم ليدر (بيشوفوا الحضور والتصميمات بس) — كل إيميل في سطر</label><textarea id="s_tl" dir="ltr" rows="2">${h((S.tlEmails||[]).join('\n'))}</textarea></div>
+   ${(S.tlEmails||[]).length?`<div class="stack" style="gap:10px">${(S.tlEmails||[]).map(em=>{const sc=S.tlAcc?.[cleanEmail(em)],all=!(Array.isArray(sc)&&sc.length),nm=(S.emps||[]).find(e=>cleanEmail(e.email||'')===cleanEmail(em))?.name||em;
+     return `<div class="sec" data-tlem="${h(cleanEmail(em))}"><div class="row between"><b>${h(nm)}</b><span class="chips"><button class="chip ${all?'on':''}" data-act="tlAll" data-em="${h(cleanEmail(em))}" data-v="1">كل الأكونتات</button><button class="chip ${all?'':'on'}" data-act="tlAll" data-em="${h(cleanEmail(em))}" data-v="0">أكونتات معينة</button></span></div>
+      ${all?'':`<div class="grid3" style="margin-top:8px">${(S.clients||[]).filter(c=>c.active!==false&&!c.demo).map(c=>`<label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" data-tlc="${h(c.id)}" ${sc.includes(c.id)?'checked':''}>${h(c.name||'')}</label>`).join('')}</div>`}</div>`}).join('')}</div>`:''}
+   <p class="small muted" style="margin:0">التيم ليدر بيرفع داتا وينزّل بوستات وينشر ويطلب مهام من التيم، في الأكونتات اللي مختارها بس.</p>
    <div><button class="btn" data-act="saveRoles">حفظ التيم ليدر</button></div>
    <div class="payrow" style="background:var(--bg)"><span class="small" dir="ltr" style="word-break:break-all">${APP_URL()}</span><button class="btn sm" data-act="cp" data-t="${APP_URL()}">نسخ لينك التطبيق</button></div>
    <p class="small muted" style="margin:0">نفس اللينك للكل. كل واحد بيشوف اللي يخصه حسب إيميله.</p></div>
@@ -3602,7 +3631,7 @@ document.addEventListener('click',async e=>{
   if(a==='ofApSave')return ofApSave();
   if(a==='ofApDel')return ofApDel(b.dataset.id);
   if(a==='ofAgAll'){const O=S.ofAg??={};O.all=!O.all;return render()}
-  if(a==='repX'){try{const o=JSON.parse(localStorage.getItem('pensell_airepL')||'{}');o.x=1;localStorage.setItem('pensell_airepL',JSON.stringify(o))}catch(_){}return render()}
+  if(a==='repX'){try{localStorage.setItem('pensell_repx',today()+':'+(S.aiDoc?.rep||[]).length)}catch(_){}return render()}
   if(a==='insX'||a==='aiFix'){try{localStorage.setItem('pensell_insx',today())}catch(_){}if(a==='insX')return render()}
   if(a==='aiFix'){aiOpen();return aiAsk(isLead()?'راجع الشغل كله: الأيام الفاضية والمتأخر والكابشنات الناقصة ومين عليه إيه، وجهّزلي المهام اللي ناقصة.':'راجع شغلي: إيه الناقص والمتأخر عليا، وساعدني أخلّصه.')}
   if(a==='aiDo')return aiDo(+b.dataset.i);
@@ -3939,7 +3968,7 @@ document.addEventListener('click',async e=>{
     const see=[...new Set([meEmail(),to?.email,...crE].filter(Boolean))];
     const ref=db.collection('reqs').doc(),TS=firebase.firestore.FieldValue.serverTimestamp();
     const d={cid:E.cid,cname,month:(E.due||today()).slice(0,7),type:E.type,title:(E.type==='pl'?plN(E.sub||'ستوري')+(E.title?' · '+E.title:''):E.title).slice(0,120),desc:E.desc.slice(0,2000),to:E.to,toName:to?.name||'',toEmail:to?.email||'',by:me?.id||'',byName:me?.name||(S.fin?'الإدارة':'التيم ليدر'),byEmail:meEmail(),
-      due:E.due,refs:E.preRefs||[],links:splitLinks(E.links),status:lead||['design','video'].includes(E.type)?'todo':'pending',see,at:TS,...(E.type==='shoot'?{n:Math.max(0,+E.n||0)}:{}),...(E.type==='pl'?{sub:E.sub||'ستوري',idea:E.title.slice(0,120)}:{}),...(E.parent?{parent:E.parent}:{}),...(E.pday?{pday:E.pday}:{}),...(lead||['design','video'].includes(E.type)?{dl:calcDL(E.type,E.pday||E.due)}:{}),...(E.type==='video'?{n:Math.max(1,+E.n||1)}:{}),...(E.type==='ads'?{amt:+E.amt||0}:{}),...(lead?{apBy:me?.name||'الإدارة'}:{})};
+      due:E.due,refs:E.preRefs||[],links:splitLinks(E.links),status:E.type==='shoot'&&!E.to?'pending':'todo',see,at:TS,...(E.type==='shoot'?{n:Math.max(0,+E.n||0)}:{}),...(E.type==='pl'?{sub:E.sub||'ستوري',idea:E.title.slice(0,120)}:{}),...(E.parent?{parent:E.parent}:{}),...(E.pday?{pday:E.pday}:{}),...(E.type==='shoot'&&!E.to?{}:{dl:calcDL(E.type,E.pday||E.due)}),...(E.type==='video'?{n:Math.max(1,+E.n||1)}:{}),...(E.type==='ads'?{amt:+E.amt||0}:{}),...(lead?{apBy:me?.name||'الإدارة'}:{})};
     E.busy=true;sheetReqNew();
     try{await ref.set(d);if(E.files.length){const up=await rqUpload(ref.id,E.files,p=>{const el=document.querySelector('[data-act=rqSave]');if(el)el.textContent=p});await ref.update({refs:[...(E.preRefs||[]),...up],upAt:TS})}if(E.fromCreq)db.doc('creqs/'+E.fromCreq).update({status:'seen'}).catch(err);
       if(lead&&!['pl','mod'].includes(d.type))await rqToTask({...d,id:ref.id});if(lead)dlRemind({...d,id:ref.id});if(d.type==='pl')await plAddItem({...d,id:ref.id}).catch(err);if(E.parent){const P=(S.reqs||[]).find(x=>x.id===E.parent);if(P&&!P.dlvAt)db.doc('reqs/'+P.id).update({dlvAt:Date.now()}).catch(err)}
@@ -4018,7 +4047,7 @@ document.addEventListener('click',async e=>{
   if(a==='rdType'){rdRead();S.edit.type=b.dataset.k;return sheetReady()}
   if(a==='rdSave'){rdRead();const E=S.edit,me=S.me;if(!E.cid)return toast('اختار الأكونت');const links=splitLinks(E.links);if(!E.files.length&&!links.length)return toast('ارفع الشغل أو حط لينكه');E.busy=true;sheetReady();
     try{const ref=db.collection('reqs').doc(),TS=firebase.firestore.FieldValue.serverTimestamp(),cr=rqPeople().filter(p=>(p.roles||[]).includes('creator')).map(p=>p.email).filter(Boolean),em=meEmail();
-      await ref.set({cid:E.cid,cname:allAccs().find(a=>a.cid===E.cid)?.name||cli(E.cid)?.name||'',month:(E.pday||today()).slice(0,7),type:E.type,title:(E.title||'شغل جاهز').slice(0,120),desc:'',to:me?.id||'',toName:me?.name||'',toEmail:em,by:me?.id||'',byName:me?.name||'',byEmail:em,due:today(),...(E.pday?{pday:E.pday}:{}),refs:[],links:[],status:'rpend',see:[...new Set([em,...cr])],at:TS,dLinks:links,dCap:(E.cap||'').slice(0,3000),deliver:[]});
+      await ref.set({cid:E.cid,cname:allAccs().find(a=>a.cid===E.cid)?.name||cli(E.cid)?.name||'',month:(E.pday||today()).slice(0,7),type:E.type,title:(E.title||'شغل جاهز').slice(0,120),desc:'',to:me?.id||'',toName:me?.name||'',toEmail:em,by:me?.id||'',byName:me?.name||'',byEmail:em,due:today(),...(E.pday?{pday:E.pday}:{}),refs:[],links:[],status:'ready',see:[...new Set([em,...cr])],at:TS,dLinks:links,dCap:(E.cap||'').slice(0,3000),deliver:[]});
       if(E.files.length){const up=await rqUpload(ref.id,E.files,p=>{E.prog=p;const el=document.querySelector('[data-act=rdSave]');if(el)el.textContent=p});await ref.update({deliver:up,upAt:TS})}
       toast('اتبعت ✓ ومستني موافقة التيم ليدر، وبعدها الكريتور يستخدمه');const R=E.ret;S.edit=null;closeSheet();if(R)planOpen(R.cid,R.name,R.role)}catch(e){console.warn(e);E.busy=false;E.prog='';toast('ماتسلّمش، جرّب تاني');sheetReady()}return}
   if(a==='rdOk'){const r=(S.reqs||[]).find(x=>x.id===S.edit?.id);if(!r)return;b.disabled=true;if(await save(()=>db.doc('reqs/'+r.id).update({status:'ready',apBy:S.me?.name||(S.fin?'الإدارة':'التيم ليدر')}),'اتوافق ✓ وبقى جاهز للكريتورز'))closeSheet();else b.disabled=false;return}
@@ -4154,7 +4183,11 @@ if(dl.w1<=dl.w0)return toast('نهاية الشغل لازم تكون بعد ب�
   if(a==='saveTimes'){const st=v('s_start')||'12:30',gr=v('s_grace')||'14:00',op=v('s_open')||'10:00';if(gr<st)return toast('السماحية لازم تكون بعد ميعاد الحضور');if(op>st)return toast('فتح البصمة لازم يكون قبل ميعاد الحضور');
     const ok=await save(()=>db.doc('cfg/settings').set({start:st,grace:gr,open:op},{merge:true}))&&await save(()=>db.doc('fin/main').set({lateFrac:+v('s_lf')},{merge:true}),'المواعيد اتحفظت');
     if(ok){S.cfg={...S.cfg,start:st,grace:gr,open:op};S.F={...S.F,lateFrac:+v('s_lf')};document.activeElement?.blur();render()}return}
-  if(a==='saveRoles'){const tl=v('s_tl').split(/[\s,]+/).map(cleanEmail).filter(Boolean);if(await save(()=>db.doc('cfg/roles').set({tl}),'اتحفظ')){S.tlEmails=tl;document.activeElement?.blur();render()}return}
+  if(a==='tlAll'){const em=b.dataset.em,A=(S.tlAcc={...(S.tlAcc||{})});if(b.dataset.v==='1')delete A[em];else{const cur=A[em];A[em]=Array.isArray(cur)&&cur.length?cur:['__pick']}return render()}
+  if(a==='saveRoles'){const tl=v('s_tl').split(/[\s,]+/).map(cleanEmail).filter(Boolean),acc={};
+    document.querySelectorAll('[data-tlem]').forEach(el=>{const em=el.dataset.tlem;if(!tl.includes(em))return;const ck=[...el.querySelectorAll('[data-tlc]')];if(!ck.length)return;const L=ck.filter(x=>x.checked).map(x=>x.dataset.tlc);if(L.length)acc[em]=L});
+    for(const em of Object.keys(S.tlAcc||{}))if(tl.includes(em)&&!acc[em]&&!document.querySelector(`[data-tlem="${CSS.escape(em)}"]`)&&Array.isArray(S.tlAcc[em]))acc[em]=S.tlAcc[em].filter(x=>x!=='__pick');
+    if(await save(()=>db.doc('cfg/roles').set({tl,acc}),'اتحفظ')){S.tlEmails=tl;S.tlAcc=acc;document.activeElement?.blur();render()}return}
   if(a==='quickAdd'){const name=v('qa_name');if(!name){toast('اكتب اسم الموظف');document.getElementById('qa_name').focus();return}const role=v('qa_role');S.lastRole=role;
     const ex=S.emps.find(e=>(e.name||'').trim()===name);if(ex&&has(ex,role)&&!cleanEmail(v('qa_email')))return toast(`${name} موجود كـ${ROLES[role]} بالفعل`);
     const em=cleanEmail(v('qa_email'));const ok=ex?await save(()=>db.doc('employees/'+ex.id).update({roles:[...new Set([...rolesOf(ex),role])],role:rolesOf(ex)[0],...(em?{email:em}:{})}),em&&rolesOf(ex).includes(role)?`اتحفظ إيميل ${name}`:`اتضاف ${ROLES[role]} لـ ${name}`):await save(()=>db.collection('employees').doc(uid()).set({name,roles:[role],role,phone:'',email:cleanEmail(v('qa_email'))}),`${name} اتضاف`);
