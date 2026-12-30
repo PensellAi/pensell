@@ -229,7 +229,7 @@ body.office #callBar{display:none}
 .o2-mic span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .o2-mic.on{background:#D42127;color:#fff}
 .o2-mic button{border:0;border-radius:999px;background:#231E1F;color:#fff;padding:9px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;flex:none}
-.o2-mic.on button{background:#fff;color:#D42127}
+.o2-mic.on button{background:#fff;color:#D42127}.o2-mic button.pn{background:#D42127;color:#fff}
 .o2-ck{position:absolute;inset:0;pointer-events:none}
 .o2-punch{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);border:0;border-radius:999px;background:#D42127;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:10px 18px;box-shadow:0 6px 18px #D4212766;cursor:pointer;animation:o2b 1.4s ease-in-out infinite}
 @keyframes o2b{50%{transform:translate(-50%,calc(-100% - 6px))}}
@@ -277,7 +277,7 @@ body.office #callBar{display:none}
 .o2-inl{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px}
 .o2-inl input[type=url],.o2-inl input[type=number]{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);min-height:44px}
 .o2-ai{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-@media (max-width:700px){.o2-body{grid-template-columns:minmax(0,1fr)}.o2-in{min-width:0}.o2-stage{border-radius:14px;max-height:none;overflow:hidden}.o2-hud{margin-top:-52px;padding:0 6px 6px}.o2-mic{font-size:12px}.o2-punch{font-size:13px;padding:8px 14px}.o2-rail{position:fixed;top:auto;bottom:0;left:0;right:0;flex-direction:row;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);z-index:30;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.o2-rail span{display:none}.o2-rail button{width:46px;height:46px}body.office{padding-bottom:72px}}
+@media (max-width:700px){.o2-body{grid-template-columns:minmax(0,1fr)}.o2-in{min-width:0}.o2-stage{border-radius:14px;max-height:none;overflow:hidden}.o2-hud{margin-top:-52px;padding:0 6px 6px}.o2-mic{font-size:12px}.o2-punch{font-size:13px;padding:8px 14px}.o2-rail{position:fixed;top:auto;bottom:0;left:0;right:0;flex-direction:row;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);z-index:30;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.o2-rail span{display:none}.o2-rail button{width:auto;flex:1 1 0;min-width:0;max-width:46px;height:44px;border-radius:12px}.o2-rail svg{width:20px;height:20px}.o2-rail{gap:3px;justify-content:space-between}body.office{padding-bottom:72px;overflow-x:clip}.o2-mic .pn{padding:9px 12px}}
 @media (prefers-reduced-motion:reduce){.o2-punch{animation:none}}
 
 .o2-work{max-width:640px;margin:18px auto 0}
@@ -923,7 +923,8 @@ const ofK=()=>(OFX.svg?.clientWidth||OG.VW)/OG.VW;
 function ofCk(){const box=OFX.el?.querySelector('.o2-ck');if(!box)return;const me=S.me,L=S.myLog?.[today()];if(!me||S.fin||!OFX.seats[me.id]||isFri(today())||L?.out){box.innerHTML='';return}const[a,b]=oIso(OFX.door.x+.3,OFX.door.y),k=ofK(),st=`left:${Math.max(100,a*k)}px;top:${(b-110)*k}px`;
   box.innerHTML=L?.in?`<button class="o2-punch out" data-act="ofDoor" style="${st}">👋 سجّل انصراف</button>`:`<button class="o2-punch" data-act="punch" data-k="in" data-enter="1" style="${st}">🚪 سجّل حضور وادخل</button>`}
 function ofHud(){const el=OFX.el?.querySelector('.o2-hud');if(!el)return;const inT=CALL.key&&CALL.room==='team',ppl=alivePeers('team'),talk=ppl.filter(p=>p.email!==S.email&&!p.quiet).map(p=>p.name).filter(Boolean),n=ppl.length;
-  const html=`<div class="o2-mic ${inT&&!CALL.muted?'on':''}">${inT?`<span>${CALL.muted?(n>1?`🎧 ${n-1} معاك في المكتب`:'🎧 انت في المكتب'):'🎙️ المايك مفتوح · الكل سامعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح المايك':'🔇 اقفل المايك'}</button><button data-act="ofDeaf" aria-label="${S.ofDeaf?'شغّل الصوت':'اكتم الصوت'}">${S.ofDeaf?'🔈':'🔊'}</button>`:S.ofVoiceErr?`<span>علشان تسمع التيم لازم تسمح بالمايك (هيفضل مقفول)</span><button data-act="ofVoice">🎧 اسمح</button>`:`<span>${n?`🎧 ${n} في المكتب${talk.length?' · '+h(talk.slice(0,2).join('، ')):''}`:'الصوت هيشتغل أول ما تلمس الشاشة'}</span><button data-act="ofVoice">🎧 ادخل</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
+  const me=S.me,L=S.myLog?.[today()],pn=me&&!S.fin&&!isFri(today())&&!L?.out?(L?.in?'<button class="pn" data-act="ofDoor">👋 انصراف</button>':'<button class="pn" data-act="punch" data-k="in" data-enter="1">🚪 سجّل حضور</button>'):'';
+  const html=`<div class="o2-mic ${inT&&!CALL.muted?'on':''}">${pn}${inT?`<span>${CALL.muted?(n>1?`🎧 ${n-1} معاك في المكتب`:'🎧 انت في المكتب'):'🎙️ المايك مفتوح · الكل سامعك'}</span><button data-act="callMute">${CALL.muted?'🎙️ افتح المايك':'🔇 اقفل المايك'}</button><button data-act="ofDeaf" aria-label="${S.ofDeaf?'شغّل الصوت':'اكتم الصوت'}">${S.ofDeaf?'🔈':'🔊'}</button>`:S.ofVoiceErr?`<span>علشان تسمع التيم لازم تسمح بالمايك (هيفضل مقفول)</span><button data-act="ofVoice">🎧 اسمح</button>`:`<span>${n?`🎧 ${n} في المكتب${talk.length?' · '+h(talk.slice(0,2).join('، ')):''}`:'الصوت هيشتغل أول ما تلمس الشاشة'}</span><button data-act="ofVoice">🎧 ادخل</button>`}</div>`;if(el._h!==html){el._h=html;el.innerHTML=html}}
 // صوت المكتب: أول لمسة في المكتب بتدخلك الصوت ساكت (المايك مقفول) من غير رنة ولا شات
 async function ofVoice(force){if(CALL.key||S._ofVJ||!offOK()||(!force&&S._ofVTried))return;S._ofVTried=1;S._ofVJ=1;try{await joinCall('team',{quiet:1});S.ofVoiceErr=!CALL.key}finally{S._ofVJ=0}if(S.ofDeaf)ofDeafApply();ofHud()}
 function ofDeafApply(){document.querySelectorAll('#callAudio audio').forEach(a=>a.muted=!!S.ofDeaf)}
@@ -1089,7 +1090,7 @@ function auMine(){const T=S.myTask,td=today();if(!T||!S.me||S.myTaskLoaded!==td|
 // بنسل الذكي بيتابع: بيشتغل من موبايل/كمبيوتر المدير وهو فاتح التطبيق
 const aiCan=()=>!!(S.fin||(S.tl&&!tlScope()));
 async function aiSweep(){if(!aiCan()||!S.reqs||!S.plans||!db)return;const td=today(),hr=new Date().getHours(),tm=addDaysK(td,1),ref=db.doc('ai/'+td);let D={};
-  try{D=await db.runTransaction(async t=>{const sn=await t.get(ref),d=sn.exists?sn.data():{};if(d.lockAt&&Date.now()-d.lockAt<8*60e3&&d.by!==meEmail())return {...d,_skip:1};t.set(ref,{lockAt:Date.now(),by:meEmail()},{merge:true});return d})}catch(e){console.warn(e);return}
+  try{D=await db.runTransaction(async t=>{const sn=await t.get(ref),d=sn.exists?sn.data():{};if((d.srv&&Date.now()-d.srv<40*60e3)||(d.lockAt&&Date.now()-d.lockAt<8*60e3&&d.by!==meEmail()))return {...d,_skip:1};t.set(ref,{lockAt:Date.now(),by:meEmail()},{merge:true});return d})}catch(e){console.warn(e);return}
   S.aiDoc=D;if(D._skip)return rr();let Y={};try{const y=await db.doc('ai/'+addDaysK(td,-1)).get();Y=y.exists?y.data():{}}catch(_){}
   const seen=new Set([...(D.k||[]),...(Y.k||[])]),nk=[],go=(key,em,msg)=>{if(!em||seen.has(key))return;seen.add(key);nk.push(key);notifyTo([em],msg)};
   const wd=!isFri(td);
