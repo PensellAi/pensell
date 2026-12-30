@@ -416,7 +416,7 @@ window.pensellFix=async function(b){if(b){b.disabled=true;b.textContent='بيص�
 
 <script>
 const LOGO="/logo-l.png";
-const ROLES={creator:'كريتور',designer:'جرافيك ديزاينر',moderator:'موديريتور',teamleader:'تيم ليدر',photographer:'مصور',editor:'مونتير',scriptdir:'سكريبت وإخراج',sales:'سيلز',mediabuyer:'ميديا باير',accountant:'محاسب',talent:'بلوجر / موديل / أخرى'};
+const ROLES={accountmanager:'أكونت مانجر',creator:'كريتور',designer:'جرافيك ديزاينر',moderator:'موديريتور',teamleader:'تيم ليدر',photographer:'مصور',editor:'مونتير',scriptdir:'سكريبت وإخراج',sales:'سيلز',mediabuyer:'ميديا باير',accountant:'محاسب',talent:'بلوجر / موديل / أخرى'};
 const DAILY=['creator','designer','moderator','teamleader'];
 const MG={creator:'كريتور',designer:'ديزاينر (عند وصوله للتارجت)',teamleader:'تيم ليدر',sales:'سيلز',accountant:'محاسب'};
 const PH={photographer:'مصورين · جلسة واحدة',photographer2:'مصورين · جلستين أو أكتر',scriptdir:'إخراج · جلسة واحدة',scriptdir2:'إخراج · جلستين أو أكتر',editor:'مونتير (ثابت)',sales:'سيلز',partner:'شريك التصوير'};
@@ -425,7 +425,7 @@ const DEF={monthDays:30,roundTo:50,designTarget:8,minPosts:15,minStories:10,late
   photoPct:{photographer:25,photographer2:30,scriptdir:10,scriptdir2:15,editor:30,sales:10,partner:10,v:2},photoPartner:'',
   mediaBuyerSalary:5000,modBase:2500,modBaseAccounts:10,modExtra:300,
 };
-const COLORS={creator:'#D42127',designer:'#E8685F',moderator:'#F2A39C',teamleader:'#3B3436',photographer:'#6E6466',editor:'#9C9193',scriptdir:'#C9A227',sales:'#2F7D6B',mediabuyer:'#5B7DB1',accountant:'#B88A5A',talent:'#A55D8C',freelance:'#4F8A8B',company:'#231E1F'};
+const COLORS={creator:'#D42127',designer:'#E8685F',moderator:'#F2A39C',teamleader:'#3B3436',accountmanager:'#1D7A48',photographer:'#6E6466',editor:'#9C9193',scriptdir:'#C9A227',sales:'#2F7D6B',mediabuyer:'#5B7DB1',accountant:'#B88A5A',talent:'#A55D8C',freelance:'#4F8A8B',company:'#231E1F'};
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -786,8 +786,8 @@ function recPreview(r){
 }
 
 /* ---------- render ---------- */
-const TABS_FIN=[['office','🏢 المكتب'],['home','الشهر'],['acc','العملاء'],['brief','الأكونتات'],['dist','التوزيع'],['att','المهام والمتابعة'],['free','فريلانس'],['pay','المرتبات'],['star','نجم الشهر'],['team','الفريق'],['site','الموقع'],['set','الإعدادات']];
-const TABS_TL=[['att','المهام والمتابعة'],['brief','الأكونتات'],['dist','التوزيع'],['free','فريلانس']];
+const TABS_FIN=[['office','🏢 المكتب'],['home','الشهر'],['acc','العملاء'],['brief','الأكونتات'],['free','فريلانس'],['pay','المرتبات'],['star','نجم الشهر'],['site','الموقع'],['set','الإعدادات']];
+const TABS_TL=[['brief','الأكونتات'],['free','فريلانس']];
 // بيانات صفحة العملاء (فيها صور تقيلة) بتتحمّل بس لما تفتح تبويب «الموقع»
 function ensureSite(){if(S.siteSub||!S.fin)return;S.siteSub=1;
   db.doc('site/main').onSnapshot(s=>{S.site=s.exists?s.data():{};rr()},err);
@@ -797,12 +797,12 @@ function ensureSite(){if(S.siteSub||!S.fin)return;S.siteSub=1;
 // تجميع التحديثات اللي جاية من Firebase في رسمة واحدة بدل عشرات
 // ===== 🏢 المكتب: مكتب آيزومتريك، التيم بيتحرك فيه، البصمة فوق المكتب، المايك، وصفحات الأكونتات =====
 const ofOwn=()=>!!S.fin;
-const offOK=()=>S.mode!=='client'&&(ofOwn()||!!S.cfg?.office?.all||(S.cfg?.office?.on||[]).includes(S.me?.id));
+const offOK=()=>S.mode!=='client';
 const OFC_SK=['#F2D2B6','#D9A77F','#B07A55','#8A5A3C'],OFC_HR=['#231E1F','#5A3A26','#8B5A2B','#3B3436','#B5651D'],OFC_HJ=['#D42127','#231E1F','#7A7072','#2F6FDB','#8E44AD','#1D7A48','#E0A100'];
 const OFC_TOP=['#D42127','#231E1F','#FFFFFF','#2F6FDB','#1D7A48','#E0A100','#8E44AD','#7A7072','#F28C28','#1ABC9C'];
 const OFC_ST=[['m1','شعر قصير'],['m2','بدقن'],['f1','طرحة'],['f2','شعر طويل']];
 const ofHash=s=>{let x=0;for(const c of String(s||''))x=(x*31+c.charCodeAt(0))>>>0;return x};
-const ofShirt=R=>(R||[]).includes('creator')?'#D42127':(R||[]).includes('designer')?'#2F6FDB':(R||[]).includes('moderator')?'#8E44AD':((R||[]).includes('editor')||(R||[]).includes('photographer'))?'#E0A100':(R||[]).includes('teamleader')?'#1D7A48':'#3B3436';
+const ofShirt=R=>(R||[]).includes('accountmanager')?'#1D7A48':(R||[]).includes('creator')?'#D42127':(R||[]).includes('designer')?'#2F6FDB':(R||[]).includes('moderator')?'#8E44AD':((R||[]).includes('editor')||(R||[]).includes('photographer'))?'#E0A100':(R||[]).includes('teamleader')?'#1D7A48':'#3B3436';
 // قايمة التيم: المدير بيحسبها من الموظفين ويحفظها في الإعدادات علشان التيم يشوفها (من غير إيميلات)
 function ofRoster(){if(ofOwn()){const L=S.emps.filter(e=>!e.demo&&!e.left&&e.active!==false&&(e.email||isOwnerEmp(e))).map(e=>({id:e.id,name:e.name||'',roles:rolesOf(e),own:isOwnerEmp(e)?1:0}));if(!L.some(x=>x.own)){const m=S.me?.id&&L.find(x=>x.id===S.me.id);if(m)m.own=1;else L.unshift({id:S.me?.id||'__own',name:S.me?.name||'المدير',roles:[],own:1})}return L}const seen=new Set();return (S.cfg?.office?.roster||[]).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id))}
 function ofPubRoster(){if(!ofOwn()||!S.empsLoaded)return;const R=ofRoster(),sig=JSON.stringify(R);if(sig===JSON.stringify(S.cfg?.office?.roster||[])||S._ofRS===sig)return;S._ofRS=sig;db.doc('cfg/settings').set({office:{roster:R}},{merge:true}).catch(err)}
@@ -814,7 +814,7 @@ const ofP=id=>S.pres?.[id];
 const ofOnline=id=>{const p=ofP(id);return !!p&&Date.now()-(+p.at||0)<240000};
 const ofIn=(per)=>{if(per.own&&S.fin)return true;if(per.id===S.me?.id&&!S.fin){const L=S.myLog?.[today()];return !!L?.in&&!L?.out}const p=ofP(per.id);return per.own?ofOnline(per.id):(p?.inD===today()&&p?.outD!==today())};
 const ofInCall=id=>{const em=S.presEm?.[id]||cleanEmail(emp(id)?.email||'');return !!em&&alivePeers('team').some(p=>cleanEmail(p.email||'')===em)};
-function ofGroupsR(L){const used=new Set(),G=[];for(const[t,rs]of [['التيم ليدر',['teamleader']],['الكريتورز',['creator']],['الديزاين',['designer']],['الموديريشن',['moderator']],['التصوير والمونتاج',['photographer','editor','scriptdir']],['الحسابات والإعلانات',['mediabuyer','accountant','sales']]]){const x=L.filter(e=>!used.has(e.id)&&rs.some(r=>(e.roles||[]).includes(r)));x.forEach(e=>used.add(e.id));if(x.length)G.push([t,x])}const rest=L.filter(e=>!used.has(e.id));if(rest.length)G.push(['التيم',rest]);return G}
+function ofGroupsR(L){const used=new Set(),G=[];for(const[t,rs]of [['التيم ليدر',['teamleader']],['الكريتورز',['creator']],['الديزاين',['designer']],['الموديريشن',['moderator']],['التصوير والمونتاج',['photographer','editor','scriptdir']],['الحسابات والإعلانات',['mediabuyer','accountant','sales']],['الأكونت مانجر',['accountmanager']]]){const x=L.filter(e=>!used.has(e.id)&&rs.some(r=>(e.roles||[]).includes(r))&&!(rs[0]!=='accountmanager'&&(e.roles||[]).includes('accountmanager')));x.forEach(e=>used.add(e.id));if(x.length)G.push([t,x])}const rest=L.filter(e=>!used.has(e.id));if(rest.length)G.push(['التيم',rest]);return G}
 // ===== رسم آيزومتريك =====
 const OT=72,OH=36,OWH=130,ONS='http://www.w3.org/2000/svg';let OG=null;
 const oIso=(x,y)=>[OG.OX+(x-y)*OT/2,OG.OY+(x+y)*OH/2];
@@ -838,7 +838,7 @@ function ofBuild(){const R=ofRoster(),boss=R.find(p=>p.own)||{id:'__own',name:'�
   let bg=`<defs><linearGradient id="ofWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient></defs><polygon points="${oP(0,0)} ${oP(W,0)} ${oP(W,H)} ${oP(0,H)}" fill="#EDE7E4"/>`;
   for(let i=0;i<W;i++)for(let j=0;j<H;j++)if((i+j)%2)bg+=`<polygon points="${oP(i,j)} ${oP(i+1,j)} ${oP(i+1,j+1)} ${oP(i,j+1)}" fill="#E7E0DD"/>`;
   const TINT=['#D4212718','#2F6FDB1c','#8E44AD1c','#1D7A4822','#E0A1001f','#3B34361a'];
-  zones.forEach((z,i)=>{const y2=z.y+z.rows*3-1.4;bg+=`<polygon points="${oP(z.x-.8,z.y-1.7)} ${oP(z.x+5.8,z.y-1.7)} ${oP(z.x+5.8,y2+.9)} ${oP(z.x-.8,y2+.9)}" fill="${TINT[i%TINT.length]}"/><text transform="${oFloor(z.x-.5,y2+.75)}" font-size="20" font-weight="700" fill="#231E1F" opacity=".55" text-anchor="end">${h(z.t)}</text>`});
+  zones.forEach((z,i)=>{const y2=z.y+z.rows*3-1.4;bg+=`<polygon points="${oP(z.x-.8,z.y-1.7)} ${oP(z.x+5.8,z.y-1.7)} ${oP(z.x+5.8,y2+.9)} ${oP(z.x-.8,y2+.9)}" fill="${TINT[i%TINT.length]}"/><text transform="${oFloor(z.x+5.6,y2+.75)}" font-size="19" font-weight="700" fill="#231E1F" opacity=".55" text-anchor="start" direction="rtl" unicode-bidi="plaintext">${h(z.t)}</text>`});
   bg+=`<polygon points="${oP(17,1.4)} ${oP(22.4,1.4)} ${oP(22.4,6.2)} ${oP(17,6.2)}" fill="#231E1F18"/><text transform="${oFloor(17.3,6)}" font-size="20" font-weight="700" fill="#231E1F" opacity=".5" text-anchor="end">الإدارة</text><text transform="${oFloor(18.2,12.1)}" font-size="18" font-weight="700" fill="#231E1F" opacity=".5" text-anchor="end">لوكيشن التصوير</text>`;
   // الحيطان
   bg+=`<polygon points="${oP(0,H)} ${oP(0,0)} ${oP(0,0,OWH)} ${oP(0,H,OWH)}" fill="#F7F5F4"/><polygon points="${oP(0,H)} ${oP(0,0)} ${oP(0,0,12)} ${oP(0,H,12)}" fill="#231E1F"/><polygon points="${oP(0,H,12)} ${oP(0,0,12)} ${oP(0,0,16)} ${oP(0,H,16)}" fill="#D42127"/>`;
@@ -953,6 +953,7 @@ function ofPop(id){const p=ofPopEl();if(!p)return;OFX.pop=id;const meId=S.me?.id
     const R=isLead()?(S.reqs||[]).filter(r=>r.to===id&&['todo','changes'].includes(r.status)):[],late=R.filter(r=>(r.dl||r.due||'')<today()).length;
     const st=!inn?(on?'فاتح ولسه مابصمش':'مش موجود دلوقتي'):ag.spot?ag.spot.t:'على مكتبه';const av=ofP(id)?.av||{};
     H=`<h4>${h(per.name)} <small>· ${(per.roles||[]).map(r=>ROLES[r]||r).join(' · ')||(per.own?'المدير':'')}</small></h4><p>${st}${ag.mic?' · 🎙️ في الكلام':''}${R.length?` · ${R.length} مهمة${late?` (<b style="color:#D42127">${late} متأخرة</b>)`:''}`:''}</p>${R.length?`<ul>${R.slice(0,3).map(r=>`<li><button class="o2-lk" data-act="rqOpen" data-id="${r.id}">${h(r.title||'')} · ${h(r.cname||'')}</button></li>`).join('')}</ul>`:''}`;
+    if(isLead()&&!per.own)H+=`<div class="o2-row"><button class="btn sm primary" data-act="ofPerson" data-id="${id}">📄 صفحته</button></div>`;
     if(me){const nt=S.fin?'':tnCards();H+=`${nt?`<div class="o2-notes">${nt}</div>`:''}<div class="o2-row"><button class="btn sm primary" data-act="ofTasks">📋 مهامي</button><button class="btn sm" data-act="ofStats">📊 إحصائياتي</button>${ag.manual?'<button class="btn sm" data-act="ofBack">🪑 ارجع مكتبي</button>':''}<button class="btn sm" data-act="ofAvOpen">🎨 غيّر شكلي</button>${!S.fin&&S.myLog?.[today()]?.in&&!S.myLog?.[today()]?.out?'<button class="btn sm" data-act="punch" data-k="out">انصراف</button>':''}</div>
       <div class="o2-av" ${OFX.avOpen?'':'hidden'}><small>الشكل</small><div class="chips">${OFC_ST.map(([k,t])=>`<button class="chip ${av.s===k?'on':''}" data-act="ofAv" data-f="s" data-v="${k}">${t}</button>`).join('')}</div><small>البشرة</small><div class="chips">${OFC_SK.map((c,i)=>`<button class="chip ${(av.k|0)===i&&av.s?'on':''}" data-act="ofAv" data-f="k" data-v="${i}" aria-label="لون البشرة ${i+1}"><i style="background:${c}"></i></button>`).join('')}</div><small>${av.s==='f1'?'الطرحة':'الشعر'}</small><div class="chips">${(av.s==='f1'?OFC_HJ:OFC_HR).map(c=>`<button class="chip ${av.c===c?'on':''}" data-act="ofAv" data-f="c" data-v="${c}" aria-label="اللون"><i style="background:${c}"></i></button>`).join('')}</div><small>لون اللبس</small><div class="chips">${OFC_TOP.map(c=>`<button class="chip ${av.t===c?'on':''}" data-act="ofAv" data-f="t" data-v="${c}" aria-label="لون اللبس"><i style="background:${c};${c==='#FFFFFF'?'box-shadow:inset 0 0 0 1px #ccc':''}"></i></button>`).join('')}</div></div>`}
     else H+=`${!isLead()&&S.me&&(per.own||(per.roles||[]).includes('teamleader'))?`<div class="o2-ask"><b>🚩 حاجة واقفة معاك؟</b><textarea id="ask_t" rows="2" placeholder="اكتبها هنا وهتوصل للإدارة والتيم ليدر"></textarea><button class="btn sm primary" data-act="sendAsk">ابعت</button></div>`:''}<div class="o2-row"><button class="btn sm primary" data-act="ofTaskTo" data-id="${id}">📋 ابعتله مهمة</button><button class="btn sm" data-act="ofMsg" data-id="${id}">💬 رسالة</button>${isLead()?'<button class="btn sm" data-act="ofNoteOpen">📌 ملحوظة</button>':''}<button class="btn sm" data-act="ofTalk" data-id="${id}">🎙️ كلّمه</button>${S.fin?`<button class="btn sm" data-act="ofOn" data-id="${id}">${(S.cfg?.office?.on||[]).includes(id)||S.cfg?.office?.all?'المكتب مفعّل ليه ✓':'فعّل المكتب ليه'}</button>`:''}</div><div class="o2-note" hidden><textarea id="of_note" rows="2" placeholder="هتظهرله أول ما يفتح، ويوصله إشعار"></textarea><button class="btn sm primary" data-act="ofNote" data-id="${id}">ابعت</button></div>`}
@@ -962,6 +963,8 @@ function ofMount(){if(S.tab!=='office'&&document.getElementById('o2PopM')&&!docu
 addEventListener('resize',()=>{if(OFX.el?.isConnected){ofScale();ofCk();if(OFX.pop)ofPop(OFX.pop)}});
 // ===== صفحات الأكونتات =====
 const ofAccs=()=>(S.clients||[]).filter(c=>c.active!==false&&!c.demo&&(S.asg?.[c.id]||S.plans?.[planId(S.month,c.id)])).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+// الداتا: المصور والمونتير شايفين داتا كل الأكونتات (من غير تقارير)
+function dtAccs(){if(!isLead()&&S.me&&rolesOf(S.me).some(r=>r==='photographer'||r==='editor'))return (S.clients||[]).filter(c=>c.active!==false&&!c.demo).map(c=>({id:c.id,name:c.name||''}));return ofMyAccs()}
 function ofMyAccs(){if(isLead())return ofAccs().map(c=>({id:c.id,name:c.name||''}));const o=[];for(const x of (S.myMine?.byMonth?.[S.month]||[]))if(x.cid&&!o.some(y=>y.id===x.cid))o.push({id:x.cid,name:x.c||''});return o}
 function ofRqSub(cid){if(isLead())return;const k=cid+'|'+S.month;if(S._ofRqK===k)return;S._ofRqK=k;if(S.unsubOfRq)S.unsubOfRq();S.ofRq=[];S.unsubOfRq=db.collection('reqs').where('cid','==',cid).where('month','==',S.month).onSnapshot(s=>{S.ofRq=s.docs.map(x=>({id:x.id,...x.data(SNAP)}));rr()},e=>console.warn(e))}
 const ofReqs=()=>{const a=S.reqs||[],b=(S.ofRq||[]).filter(x=>!a.some(y=>y.id===x.id));return b.length?[...a,...b]:a};
@@ -1060,6 +1063,34 @@ async function ofKidOk(k){const nm=(S.me?.name||(S.fin?'الإدارة':''))+(is
   if(isLead()){rqToAtt(k).catch(err);rqMarkTask(k,{done:true,ok:true}).catch(err)}
   const em=cleanEmail(k.toEmail||'');if(em)notifyTo([em],`✓ ${S.me?.name||''} اعتمد ${RQ_T[k.type]?.n||'الشغل'} لـ ${k.cname||''}`);rqPush(k.id,'done')}
 async function ofKidChg(k,note){await db.doc('reqs/'+k.id).update({status:'changes',rev:note.slice(0,1000)});if(isLead())rqToTask(k,today(),'تعديل: ').catch(err);const em=cleanEmail(k.toEmail||'');if(em)notifyTo([em],`✏️ ${S.me?.name||''} طالب تعديل في ${RQ_T[k.type]?.n||'الشغل'} لـ ${k.cname||''}: ${note.slice(0,120)}`);rqPush(k.id,'changes')}
+// التيم ليدر: كل الأكونتات · الأكونت مانجر: الأكونتات اللي المدير يختارها (من صفحته في المكتب)
+async function rolesSync(e){const em=cleanEmail(e.email||'');if(!em)return;const lead=(e.roles||[]).some(r=>r==='teamleader'||r==='accountmanager'),am=(e.roles||[]).includes('accountmanager')&&!(e.roles||[]).includes('teamleader');
+  let tl=[...new Set((S.tlEmails||[]).map(cleanEmail))];const acc={...(S.tlAcc||{})};
+  if(lead&&!tl.includes(em))tl.push(em);if(!lead)tl=tl.filter(x=>x!==em);
+  if(am){if(!Array.isArray(acc[em])||!acc[em].length)acc[em]=['__none']}else delete acc[em];
+  await db.doc('cfg/roles').set({tl,acc});S.tlEmails=tl;S.tlAcc=acc}
+// صفحة الشخص من المكتب: أكونتاته وإحصائياته، وتعديل بياناته، وتوزيعه على أكونت
+function personAccs(id,m){m=m||S.month;const out=[];for(const c of (S.clients||[]).filter(c=>c.active!==false&&!c.demo)){const A=m===S.month?S.asg?.[c.id]:null;if(!A)continue;const r=[];
+    if((A.creator||[]).some(x=>x.e===id))r.push('كريتور');if(dSegs(A).some(x=>x.e===id))r.push('ديزاين');if(A.moderator===id)r.push('موديريشن');if(r.length)out.push({c,r})}return out}
+function sheetPerson(id){const e=emp(id);if(!e)return;const td=today(),m=S.month,em=cleanEmail(e.email||''),isAM=has(e,'accountmanager')&&!has(e,'teamleader'),isTL=has(e,'teamleader');
+  const A=personAccs(id),st=(typeof teamStatsData==='function'&&S.fin)?teamStatsData().find(x=>x.e.id===id):null;
+  const R=(S.reqs||[]).filter(r=>r.to===id&&r.status!=='rejected'&&(r.due||'').startsWith(m)),open=R.filter(r=>['todo','changes'].includes(r.status)),late=open.filter(r=>r.dl&&r.dl<Date.now()),done=R.filter(r=>r.status==='done').length;
+  const acc=A.map(({c,r})=>{const Q=(S.reqs||[]).filter(x=>x.type==='pl'&&x.cid===c.id&&x.month===m&&x.status!=='rejected'),P=S.plans?.[planId(m,c.id)],plan=Object.values(P?.items||{}).reduce((a,L)=>a+(L||[]).filter(i=>isSlotT(i.t)&&!i.x).length,0);
+    return `<div class="row between small" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><button class="linkbtn" data-act="accPage" data-c="${c.id}" data-n="${h(c.name)}"><b>${h(c.name)}</b></button><span class="muted">${r.join(' · ')}${r.includes('كريتور')?` · الخطة ${plan} · اتنشر ${Q.filter(x=>x.pubAt).length}`:''}</span></div>`}).join('');
+  const scope=(S.tlAcc?.[em]||[]).filter(x=>!x.startsWith('__')),allC=(S.clients||[]).filter(c=>c.active!==false&&!c.demo);
+  openSheet(`<div class="sheet-h"><div><h3>${h(e.name)}</h3><div class="small muted">${h(rolesTxt(e))}${e.email?' · '+h(e.email):''}</div></div><button class="x" data-act="close" aria-label="قفل">×</button></div><div class="stack">
+   <div class="tiles"><div class="tile"><div class="label">أكونتاته</div><b>${isTL?'كل الأكونتات':isAM?scope.length:A.length}</b></div><div class="tile"><div class="label">مهام الشهر خلصت</div><b>${done}</b></div><div class="tile"><div class="label">مفتوحة</div><b>${open.length}</b>${late.length?`<div class="small" style="color:var(--bad)">${late.length} متأخرة</div>`:''}</div>${st?`<div class="tile"><div class="label">الحضور</div><b>${st.att} يوم</b><div class="small muted">غاب ${st.ab} · اتأخر ${st.late}</div></div>`:''}</div>
+   <div class="row" style="gap:6px;flex-wrap:wrap">${S.fin?`<button class="btn sm" data-act="viewAs" data-id="${id}">👁 شوف صفحته</button><button class="btn sm" data-act="editEmp" data-id="${id}">✏️ تعديل بياناته</button>`:''}<button class="btn sm" data-act="ofTaskTo" data-id="${id}">📌 اطلب منه مهمة</button></div>
+   ${isAM&&S.fin?`<div class="field"><div class="label">الأكونتات اللي معاه (أكونت مانجر)</div><div class="grid3" style="margin-top:6px">${allC.map(c=>`<label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" data-pam="${h(c.id)}" ${scope.includes(c.id)?'checked':''}>${h(c.name||'')}</label>`).join('')}</div><div><button class="btn sm primary" data-act="pAmSave" data-id="${id}" data-em="${h(em)}">حفظ أكونتاته</button></div></div>`:''}
+   <div><div class="label">${A.length?`الأكونتات اللي متوزع عليها (${A.length})`:'مش متوزع على أكونتات الشهر ده'}</div>${acc}</div>
+   <div class="field"><div class="label">توزيعه على أكونت</div><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="pd_acc" style="flex:1"><option value="">اختار الأكونت…</option>${allC.map(c=>`<option value="${h(c.id)}">${h(c.name||'')}</option>`).join('')}</select><button class="btn sm primary" data-act="pDist">🗂 وزّع</button></div><p class="small muted" style="margin:4px 0 0">بيفتح توزيع الأكونت، تختار فيه ${h(e.name)} كريتور أو ديزاينر أو موديريتور.</p></div>
+   ${open.length?`<div><div class="label">المهام المفتوحة</div>${open.slice(0,8).map(r=>`<button class="o2-lk" data-act="rqOpen" data-id="${r.id}" style="display:block;padding:4px 0">${r.dl&&r.dl<Date.now()?'🔴 ':''}${h(r.title||RQ_T[r.type]?.n||'')} · ${h(r.cname||'')}</button>`).join('')}</div>`:''}
+  </div>`)}
+// أول الشهر: لو مفيش توزيع للشهر الجديد، بيتنقل توزيع الشهر اللي فات لوحده
+async function distAutoCopy(){const m=today().slice(0,7);if(!S.fin||S.month!==m||S._dac===m||!S.clientsLoaded)return;S._dac=m;try{const cur=await db.collection('assign').where('month','==',m).limit(1).get();if(!cur.empty)return;
+  const snap=await db.collection('assign').where('month','==',prevMonth(m)).get();if(snap.empty)return;const bt=db.batch();let k=0;
+  snap.docs.forEach(x=>{const p=x.data();const last=(p.creator||[]).slice(-1)[0];const lastD=dSegs(p).slice(-1)[0]?.e||'';const doc={month:m,clientId:p.clientId,clientName:p.clientName||'',creator:last?[{e:last.e,from:1}]:[],designers:lastD?[{e:lastD,from:1}]:[],designer:lastD,moderator:p.moderator||''};bt.set(db.doc('assign/'+m+'_'+p.clientId),doc);S.asg[p.clientId]=doc;k++});
+  if(k){await bt.commit();toast(`اتنقل توزيع ${k} أكونت للشهر الجديد`);rebuildMine().catch(err)}}catch(e){console.warn(e);S._dac=0}}
 // مفيش موافقات: أي حاجة كانت مستنية المدير بتمشي لوحدها، والشغل بيروح من شخص لشخص
 async function apSweep(R){const nm='تلقائي',td=today();let n=0;
   for(const r of R.filter(r=>r.status==='pending'&&r.to&&!(r.type==='shoot'&&!r.to)).slice(0,20)){await db.doc('reqs/'+r.id).update({status:'todo',dl:r.dl||calcDL(r.type,r.pday||(r.due<td?td:r.due)),apBy:nm}).catch(err);rqToTask({...r,status:'todo'}).catch(err);const em=cleanEmail(r.toEmail||'');if(em)notifyTo([em],`📌 مهمة جديدة: ${rqLabel(r)}`);n++}
@@ -1069,7 +1100,7 @@ async function apSweep(R){const nm='تلقائي',td=today();let n=0;
   for(const P of Object.values(S.plans||{}).filter(P=>NM(P.month)&&!P.tk&&Object.values(P.items||{}).some(a=>(a||[]).length)).slice(0,10)){const id=planId(P.month,P.cid);await db.doc('plans/'+id).set({tk:true,apBy:nm,apAt:firebase.firestore.FieldValue.serverTimestamp(),apSig:plSig(P.items)},{merge:true}).catch(err);n++}
   if(n)S._slAt=0;return n}
 // المدير/التيم ليدر: تسجيل اللي الكريتور اعتمده في المتابعة، وإضافة طلبات الكريتور لمهام الديزاينر
-async function crSweep(){if(!isLead()||S._crSw)return;S._crSw=1;try{const R=S.reqs||[];await apSweep(R).catch(e=>console.warn(e));
+async function crSweep(){if(!isLead()||S._crSw)return;S._crSw=1;try{const R=S.reqs||[];distAutoCopy().catch(err);await apSweep(R).catch(e=>console.warn(e));
   for(const r of R.filter(r=>['design','video'].includes(r.type)&&r.status==='todo'&&!r.apBy).slice(0,15)){await rqToTask(r).catch(err);dlRemind(r);await db.doc('reqs/'+r.id).update({apBy:'تلقائي'}).catch(err)}
   for(const r of R.filter(r=>r.status==='done'&&r.crOk&&!r.attOk).slice(0,15)){await rqToAtt(r).catch(err);await rqMarkTask(r,{done:true,ok:true}).catch(err);await db.doc('reqs/'+r.id).update({attOk:true}).catch(err)}}
   finally{S._crSw=0}}
@@ -1121,6 +1152,11 @@ async function aiSweep(){if(!aiCan()||!S.reqs||!S.plans||!db)return;const td=tod
   let rep=[];try{rep=aiReport(seen,nk)}catch(e){console.warn(e)}
   const upd={lockAt:0};if(nk.length)upd.k=firebase.firestore.FieldValue.arrayUnion(...nk);if(rep.length)upd.rep=firebase.firestore.FieldValue.arrayUnion(...rep);
   await ref.set(upd,{merge:true}).catch(err);S.aiDoc={...D,rep:[...(D.rep||[]),...rep]};rr()}
+// كارت لكل واحد بالحاجات اللي تخصه هو بس
+function aiMyCard(){const me=S.me;if(!me||S.fin)return '';const td=today(),hr=new Date().getHours(),L=[];
+  if(!isFri(td))for(const c of ofMyAccs()){const A=S.asg?.[c.id];if(A&&crOf(A,td)!==me.id)continue;if(!A&&!rolesOf(me).includes('creator'))continue;if(!auPub(c.id,td)&&!auStory(c.id,td))L.push(`أكونت ${c.name}: لسه منزلش بوست أو ستوري النهارده${hr>=20?' · الديدلاين 10 بالليل':''}`)}
+  for(const r of (S.reqs||[]).filter(r=>r.to===me.id&&['todo','changes'].includes(r.status)&&r.dl&&r.dl<Date.now()&&r.type!=='mod'))L.push(`${RQ_T[r.type]?.n||'مهمة'}${r.title?' «'+String(r.title).slice(0,50)+'»':''} · ${r.cname||''} متأخرة`);
+  if(!L.length)return '';return `<div class="o2-ins o2-rep">${OFC_ASTRO_I(26)}<div><b>🤖 بنسل الذكي · عليك دلوقتي</b><ul>${L.slice(0,8).map(t=>`<li>${h(t)}</li>`).join('')}</ul></div></div>`}
 // تقرير للمدير: مين مانفّذش مهمته لحد الديدلاين (بوست أو ستوري لكل أكونت لحد 10 بالليل، وأي مهمة عدّى ميعادها)
 function aiReport(seen,nk){const td=today(),hr=new Date().getHours(),yd=addDaysK(td,-1);
   const lines=[],add=(k,t)=>{if(seen.has(k))return;seen.add(k);nk.push(k);lines.push(t)},days=[yd,...(hr>=22?[td]:[])];
@@ -1132,7 +1168,7 @@ function aiReport(seen,nk){const td=today(),hr=new Date().getHours(),yd=addDaysK
     add('lr_'+r.id,`❌ ${r.toName||crN(r.to)}: مهمة ${r.byName&&r.by!==r.to?'«'+r.byName+'» ':''}${RQ_T[r.type]?.n||'شغل'}${r.title?' «'+String(r.title).slice(0,60)+'»':''} في أكونت ${r.cname||''} عدّت الديدلاين ومتعملتش`);
   if(lines.length)notifyTo(OWNER_EMAILS,`🤖 تقرير بنسل الذكي · ${lines.length} ${lines.length>2&&lines.length<11?'حاجات':'حاجة'} ماتعملتش\n`+lines.slice(0,6).join('\n')+(lines.length>6?`\n… و ${lines.length-6} كمان، افتح المكتب`:''));
   return lines}
-function aiRepCard(){if(!S.fin)return '';let x='';try{x=localStorage.getItem('pensell_repx')||''}catch(_){}const R=[...(S.aiDoc?.rep||[])].reverse();if(x===today()+':'+R.length||!R.length)return '';const o={L:R};
+function aiRepCard(){if(!(S.fin||(S.tl&&!tlScope())))return aiMyCard();let x='';try{x=localStorage.getItem('pensell_repx')||''}catch(_){}const R=[...(S.aiDoc?.rep||[])].reverse();if(x===today()+':'+R.length||!R.length)return '';const o={L:R};
   return `<div class="o2-ins o2-rep">${OFC_ASTRO_I(26)}<div><b>🤖 تقرير بنسل الذكي · حاجات ماتعملتش في ميعادها</b><ul>${o.L.slice(0,12).map(t=>`<li>${h(t.replace(/^❌ /,''))}</li>`).join('')}</ul>${o.L.length>12?`<small class="muted">و ${o.L.length-12} كمان</small>`:''}</div><button class="o2-insx" data-act="repX" aria-label="اخفي التقرير">×</button></div>`}
 const OF_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target;if(v.dataset.src&&!v.src){if(!v.poster)v.preload='metadata';v.src=v.dataset.src}OF_IO.unobserve(v)}},{rootMargin:'200px'}):null;
 function ofLazy(){document.querySelectorAll('video.o2-vid[data-src]').forEach(v=>{if(v.src)return;if(OF_IO)OF_IO.observe(v);else{v.preload='metadata';v.src=v.dataset.src}})}
@@ -1141,9 +1177,9 @@ function vOffice(){ofPresSub();presBeat();if(S.fin)ofPubRoster();
   const un=chatUnread(),askN=openAsks().length,on=S.cfg?.office||{};
   const ic=(k,t,svg,badge,act)=>`<button data-act="${act||'tab'}" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg><span>${t}</span>${badge?`<b>${badge}</b>`:''}</button>`;
   const rail=[ic('','مهامي','<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',askN,'ofTasks'),ic('','الشات','<path d="M4 5h16v11H9l-5 4z"/>',un,'fabChat'),ic('','الداتا','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','','dtOpen'),...(S.me?[ic('','إحصائياتي','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','','ofStats')]:[]),
-    ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:S.tl?[ic('att','المتابعة','<path d="M3 3v18h18M7 14l4-4 3 3 5-6"/>')]:[])].join('');
+    ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:[])].join('');
   return `<div class="o2-top"><div class="o2-brand"><img class="logo-l" src="/logo-l.png" alt="Pensell"><img class="logo-d" src="/logo-d.png" alt="Pensell"><b>المكتب</b><small>${dLong(today())}</small></div>
-    <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${S.fin?`<button class="btn sm" data-act="ofAll">${on.all?'المكتب مفعّل للتيم كله ✓':`المكتب للتيم: ${(on.on||[]).length?(on.on||[]).length+' مفعّل':'لسه'}`}</button>`:''}</div></div>
+    <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${S.fin?'<button class="btn sm" data-act="ofNewEmp">＋ موظف جديد</button>':''}</div></div>
    <div class="o2-body"><div><div id="ofStage"></div><p class="o2-tip">👆 دوس على أي حتة في الأرض وشخصيتك تمشي لها، ودوس على رائد الفضاء علشان تكلّم بنسل الذكي</p></div><nav class="o2-rail" aria-label="الصفحات"><button class="o2-aib" data-act="aiOpen" aria-label="بنسل الذكي">${OFC_ASTRO_I(34)}<span>بنسل الذكي</span></button>${rail}</nav></div>
    ${ofAgenda()}${ofFeed()}${S.ai?.open?aiPanel():''}`}
 function ofMe(part){const x=vCheckin();if(part==='stats'){const m=x.match(/<!--S-->[\s\S]*?<!--\/S-->/g)||[];return m.length?`<div class="stack">${m.join('')}</div>`:'<p class="muted">مفيش إحصائيات لحسابك.</p>'}return x.replace(/<!--S-->[\s\S]*?<!--\/S-->/g,'')}
@@ -1277,7 +1313,7 @@ const UPQ={L:[],run:0,wl:null,
 addEventListener('online',()=>setTimeout(()=>UPQ.auto(),2000));
 addEventListener('beforeunload',e=>{if(UPQ.active()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(UPQ.active())UPQ.lock(true);setTimeout(()=>UPQ.auto(),1500)});
-async function dtLoad(){const D=S.dt;if(!D)return;D.loading=1;D.err='';dtPaint();try{const j=await dtApi('list?c='+encodeURIComponent(D.cid));if(S.dt!==D)return;let L=j.items||[];if(D.cid==='*'&&!isLead()){const mine=new Set(ofMyAccs().map(a=>a.id));L=L.filter(x=>mine.has(x.cid)||x.by===String(S.email||'').toLowerCase())}D.items=L}catch(e){D.err=e.message==='not_team'?'حسابك مش متسجل في التيم.':'مقدرتش أجيب الداتا، جرّب تاني.'}D.loading=0;dtPaint()}
+async function dtLoad(){const D=S.dt;if(!D)return;D.loading=1;D.err='';dtPaint();try{const j=await dtApi('list?c='+encodeURIComponent(D.cid));if(S.dt!==D)return;let L=j.items||[];if(D.cid==='*'&&!isLead()){const mine=new Set(dtAccs().map(a=>a.id));L=L.filter(x=>mine.has(x.cid)||x.by===String(S.email||'').toLowerCase())}D.items=L}catch(e){D.err=e.message==='not_team'?'حسابك مش متسجل في التيم.':'مقدرتش أجيب الداتا، جرّب تاني.'}D.loading=0;dtPaint()}
 function dtCard(x,all){const f=x.files[0],k=dtKind(f),age=Math.floor((Date.now()-new Date(x.at))/864e5),left=DT_DAYS-age,me=String(S.email||'').toLowerCase(),mine=x.by===me||S.fin,th=x.th?dtLink(x.th):k==='img'?dtLink(f.key):'';
   return `<article class="dt-card"><a class="dt-th" href="${h(dtLink(f.key))}" target="_blank" rel="noopener" aria-label="افتح ${h(f.name)}">${th?`<img src="${h(th)}" alt="" loading="lazy">`:`<span class="dt-ic">${k==='vid'?'🎬':'📄'}</span>`}${k==='vid'?'<i class="dt-play">▶</i>':''}${x.keep?'<i class="dt-star" title="متثبتة">⭐</i>':''}</a>
    <div class="dt-meta"><b title="${h(f.name)}">${h(f.name)}</b>${all?`<span class="dt-acc">${h(clName(x.cid)||'—')}${x.fd?' · 📂 '+h(x.fd):''}</span>`:''}<span>${h(x.byn||x.by.split('@')[0])} · ${(d=>d.getDate()+' '+MONTHS[d.getMonth()])(new Date(x.at))} · ${dtSize(f.size)}</span>${x.note?`<span class="dt-note">${h(x.note)}</span>`:''}<span class="${x.keep?'dt-ok':left<=14?'dt-warn':'dt-left'}">${x.keep?'متثبتة، مش هتتمسح':`هتتمسح بعد ${Math.max(0,left)} يوم`}</span></div>
@@ -1303,7 +1339,7 @@ async function dtShare(fdOnly){const D=S.dt;if(!D||D.cid==='*')return;const cnam
 function dtFdTitle(){const D=S.dt;return D&&D.cid!=='*'&&D.fd!=null?D.fd:''}
 function dtSync(){const D=S.dt,i=document.getElementById('dt_fd'),l=document.getElementById('dt_fdL');if(!D||!i)return;if(D.cid!=='*'&&D.fd!=null){i.value=D.fd;i.hidden=true;if(l){l.hidden=false;l.textContent='هيترفع في: 📂 '+(D.fd||'من غير فولدر')}}else{i.hidden=false;if(l)l.hidden=true;if(!i.value||i.dataset.auto){const d=new Date();i.value='رفع '+d.getDate()+' '+MONTHS[d.getMonth()];i.dataset.auto=1}}}
 function dtPaint(){const b=document.getElementById('dtBody');if(b)b.innerHTML=dtBody();dtSync()}
-function dtOpen(cid){S.dt={cid:cid||'*',items:null};const all=S.dt.cid==='*',A=ofMyAccs();
+function dtOpen(cid){S.dt={cid:cid||'*',items:null};const all=S.dt.cid==='*',A=dtAccs();
   openSheet(`<div class="sheet-h"><div><h3>📁 ${all?'كل الداتا':'داتا '+h(clName(cid)||'')}</h3><div class="small muted">الصور والفيديوهات بتتمسح لوحدها بعد ${DT_DAYS} يوم، إلا اللي متثبت ⭐</div></div><button class="x" data-act="close" aria-label="قفل">×</button></div>
    <div class="dt-up">${all?`<select id="dt_acc" aria-label="الأكونت"><option value="">اختار الأكونت…</option>${A.map(a=>`<option value="${h(a.id)}">${h(a.name)}</option>`).join('')}</select>`:''}
     <label class="dt-pick"><input type="file" id="dt_files" multiple accept="image/*,video/*,.pdf,.zip,.psd,.ai" hidden><span id="dt_pickT">➕ اختار صور أو فيديوهات</span></label>
@@ -3634,6 +3670,11 @@ document.addEventListener('click',async e=>{
   if(a==='ofWho')return ofPop(b.dataset.id);
   if(a==='ofDoor')return ofDoor();
   if(a==='ofDoorGo')return ofDoorGo();
+  if(a==='ofPerson'){ofPopClose();return sheetPerson(b.dataset.id)}
+  if(a==='ofNewEmp')return sheetEmp();
+  if(a==='pDist'){const c=document.getElementById('pd_acc')?.value;if(!c)return toast('اختار الأكونت');closeSheet();return distSheet(c)}
+  if(a==='pAmSave'){const em=cleanEmail(b.dataset.em),L=[...document.querySelectorAll('[data-pam]:checked')].map(x=>x.dataset.pam);const acc={...(S.tlAcc||{}),[em]:L.length?L:['__none']},tl=[...new Set([...(S.tlEmails||[]).map(cleanEmail),em])];
+    if(await save(()=>db.doc('cfg/roles').set({tl,acc}),'أكونتاته اتحفظت ✓')){S.tlAcc=acc;S.tlEmails=tl;sheetPerson(b.dataset.id)}return}
   if(a==='ofTaskTo'){const id=b.dataset.id,per=ofRoster().find(p=>p.id===id),R=per?.roles||[],type=R.includes('photographer')?'shoot':R.includes('designer')?'design':R.includes('editor')?'video':R.includes('mediabuyer')?'ads':R.includes('creator')?'pl':'other';ofPopClose();S.edit={kind:'rqnew',cid:S.ofc?.cid||'',type,sub:'ستوري',to:id,title:'',desc:'',due:tomorrow(),n:1,amt:'',links:'',files:[]};return sheetReqNew()}
   if(a==='ofMsg'){const id=b.dataset.id,em=String(S.presEm?.[id]||emp(id)?.email||chatPeople().find(p=>p.id===id)?.email||'').toLowerCase().trim();if(!em)return toast('مش لاقي إيميله علشان أفتح الشات');const c=(S.chats||[]).find(c=>String(c.id).startsWith('dm_')&&(c.emails||[]).some(x=>String(x).toLowerCase()===em));ofPopClose();S.prevTab=S.tab;S.tab='chat';window.scrollTo(0,0);return openChat(c?c.id:'new:'+em)}
   if(a==='ofApOpen'){const O=S.ofAg??={};O.add=!O.add;render();if(O.add)setTimeout(()=>document.getElementById('ap_t')?.focus(),60);return}
@@ -4205,7 +4246,7 @@ if(dl.w1<=dl.w0)return toast('نهاية الشغل لازم تكون بعد ب�
   if(a==='archClientR'){const c=cli(S.edit.clientId);if(c.active===false){if(await save(()=>db.doc('clients/'+c.id).update({active:true,endDate:''}),'العميل رجع'))closeSheet();return}const ed=v('rc_end')||today();if(await save(()=>db.doc('clients/'+c.id).update({endDate:ed,active:true}),'اتسجّل آخر يوم '+dLong(ed)+' · بيختفي من الشهور اللي بعده'))closeSheet();return}
   if(a==='archClient'){const c=cli(S.edit.id);if(c.active===false){if(await save(()=>db.doc('clients/'+c.id).update({active:true,endDate:''}),'العميل رجع'))closeSheet();return}const ed=v('c_end')||today();if(await save(()=>db.doc('clients/'+c.id).update({endDate:ed,active:true}),'اتسجّل آخر يوم '+dLong(ed)))closeSheet();return}
   if(a==='saveEmp'){const name=v('e_name');if(!name)return toast('اكتب الاسم');const roles=[...document.querySelectorAll('[data-role]:checked')].map(x=>x.dataset.role);if(!roles.length)return toast('اختار بوزيشن واحد على الأقل');const d={name,roles,role:roles[0],phone:v('e_phone'),vf:v('e_vf'),ip:v('e_ip'),email:cleanEmail(v('e_email'))},id=S.edit.id;
-    if(await save(()=>id?db.doc('employees/'+id).update(d):db.collection('employees').doc(uid()).set(d),'اتحفظ'))closeSheet();return}
+    if(await save(()=>id?db.doc('employees/'+id).update(d):db.collection('employees').doc(uid()).set(d),'اتحفظ')){closeSheet();if(S.fin&&d.email)rolesSync({...d,id}).catch(err)}return}
   if(a==='setPaid'&&b.dataset.v==='paid'){const X=allRecs().find(x=>x.id===b.dataset.id)||S.recs.find(x=>x.id===b.dataset.id);if(X)cinvPaidSync(X)}
   if(a==='setPaid'){const val=b.dataset.v,X=allRecs().find(x=>x.id===b.dataset.id)||S.recs.find(x=>x.id===b.dataset.id),col=db.doc('fin/main').collection('invoices');
     await save(()=>{const bt=db.batch();bt.update(col.doc(b.dataset.id),{status:val,paidAt:val==='paid'?today():null});
