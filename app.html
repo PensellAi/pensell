@@ -375,7 +375,7 @@ body:has(#sheetRoot .shade) .o2-rail{display:none}
 .o2-edb{margin-top:6px;align-self:flex-start}.o2-ed{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px}.o2-edr{display:flex;align-items:center;gap:8px}.o2-edr img,.o2-edr>span{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#f1eeee;display:grid;place-items:center;flex:none}.o2-edr small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq-dtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:6px}.rq-dtg button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);text-align:center}.rq-dtg img,.rq-dtg span{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#f1eeee;display:grid;place-items:center;font-size:20px}.rq-dtg small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dt-fwrap{display:flex;flex-direction:column;gap:6px;min-width:0}.dt-fwrap .dt-fold{width:100%}.dt-fuse{justify-content:center}
-.o2-rxt{display:flex;gap:4px;justify-content:center;background:#fff;border-radius:999px;padding:6px 8px;margin:0 auto 8px;width:max-content;max-width:100%;flex-wrap:wrap;box-shadow:0 6px 20px #0003}.o2-rxt button{all:unset;cursor:pointer;font-size:22px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%}.o2-rxt button:hover,.o2-rxt button[aria-pressed=true]{background:#f3eeee}.o2-hud{flex-direction:column}
+.o2-rxt{pointer-events:auto;display:flex;gap:4px;justify-content:center;background:#fff;border-radius:999px;padding:6px 8px;margin:0 auto 8px;width:max-content;max-width:100%;flex-wrap:wrap;box-shadow:0 6px 20px #0003}.o2-rxt button{all:unset;cursor:pointer;font-size:22px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%}.o2-rxt button:hover,.o2-rxt button[aria-pressed=true]{background:#f3eeee}.o2-hud{flex-direction:column}
 .o2-more{display:flex;justify-content:center;margin:-4px 0 12px}.o2-more .btn{border-style:dashed}
 .o2-pinf{display:flex;flex-direction:column;gap:8px;margin:8px 0}.o2-pinf textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--card,#fff);color:inherit}.o2-pint{display:block;white-space:pre-wrap;margin-top:4px;line-height:1.7}
 .o2-upbox .o2-upl{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;align-items:center;width:100%;cursor:pointer;color:#D42127;font-weight:700}.o2-upbox label{display:flex;flex-direction:column;gap:2px;align-items:center;width:100%;cursor:pointer}.o2-upbox .o2-paste{margin-top:6px;font-weight:400}.o2-upbox.busy{cursor:default;color:var(--ink,#231E1F)}.o2-upbox:focus-visible,.o2-upbox.drag{outline:2px solid #D42127;outline-offset:2px}
@@ -1460,7 +1460,7 @@ function render(){
   if(S.tab==='me'&&!S.va&&S.mode!=='client'&&offOK())S.tab='office';
   if(!S._ofLand&&S.mode!=='client'&&(S.fin||S.me)&&offOK()){S._ofLand=1;if(!location.hash||location.hash==='#office')S.tab='office'}
   document.getElementById('tabs').hidden=!tabs.length||S.tab==='chat';
-  if(S.tab!=='chat'&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  if(S.tab!=='chat'&&!(S.tab==='dist'&&isLead())&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   paintFab(un);
   document.getElementById('tabs').innerHTML=tabs.map(([k,nm])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${S.tab===k}">${nm}</button>`).join('');
   try{document.title=(un?`(${un}) `:'')+'Pensell Agency'}catch(_){}
@@ -2535,7 +2535,7 @@ function vCheckin(){
 /* ---------- التوزيع ---------- */
 function distOf(cid){
   if(S.distDraft[cid])return S.distDraft[cid];
-  const a=S.asg[cid];if(a)return{creator:(a.creator||[]).map(x=>({...x})),designers:dSegs(a).length?dSegs(a).map(x=>({...x})):[{e:'',from:1}],moderator:a.moderator||''};
+  const a=S.asg[cid];if(a)return{creator:(Array.isArray(a.creator)?a.creator:a.creator?[{e:a.creator,from:1}]:[]).map(x=>({...x})),designers:dSegs(a).length?dSegs(a).map(x=>({...x})):[{e:'',from:1}],moderator:a.moderator||''};
   const r=S.recs.find(x=>x.clientId===cid),t=r?.mgmt?.team||{};
   return{creator:[{e:t.creator||'',from:1}],designers:[{e:t.designer||'',from:1}],moderator:t.moderator||''};
 }
@@ -2547,7 +2547,7 @@ function vDist(){
   const act=S.clients.filter(c=>c.active!==false);
   if(!act.length)return `<div class="panel empty"><h3>مفيش عملاء لسه</h3><p>${S.fin?'ضيف العملاء من تبويب «الأكونتات» الأول.':'الإدارة لسه ماضافتش عملاء.'}</p></div>`;
   const [yy,mo]=S.month.split('-').map(Number),dim=new Date(yy,mo,0).getDate();
-  return `<div class="stack"><div class="row between"><h2>توزيع ${mName(S.month)}</h2>${!Object.keys(S.asg).length?`<button class="btn dark" data-act="copyDist">انقل توزيع الشهر اللي فات</button>`:''}</div>
+  return `<div class="stack"><div><button class="btn sm" data-act="tab" data-k="office">→ رجوع للمكتب</button></div><div class="row between"><h2>توزيع ${mName(S.month)}</h2>${!Object.keys(S.asg).length?`<button class="btn dark" data-act="copyDist">انقل توزيع الشهر اللي فات</button>`:''}</div>
   <p class="small muted" style="margin:0">مين شغال على كل أكونت. كل موظف بيشوف أكونتاته في صفحته. لو كريتور أو ديزاينر اتغيّر في نص الشهر، دوس «كريتور تاني من يوم…» أو «ديزاينر تاني من يوم…» وحدد اليوم اللي بدأ فيه البديل. الأكونت بيظهر لكل واحد في أيامه بس، ونصيب الأكونت بيتقسم عليهم على حسب الشغل اللي كل واحد عمله.</p>
   ${act.map(c=>distCardH(c)).join('')}</div>`;
 }
