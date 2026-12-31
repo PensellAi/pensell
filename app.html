@@ -1740,7 +1740,9 @@ function repDue(e,acc,m){const cr=acc.filter(a=>a.cid&&a.r==='كريتور');if(
    <div class="list">${cr.map(a=>{const ok=S.myReps?.[repId(m,a.cid,e.id)]?.status==='sent';return `<div class="item"><b class="grow">${h(a.c)}</b>${ok?'<span class="pill paid">اتبعت ✓</span>':`<button class="btn sm primary" data-act="repOpen" data-c="${a.cid}" data-n="${h(a.c)}">اكتب التقرير</button>`}</div>`}).join('')}</div></div>`}
 const paperHead=(title,sub)=>`<div class="paper-h"><div><img src="${LOGO}" alt="Pensell"><div class="lbl" style="margin-top:6px">${title}</div></div><div class="meta">${sub}</div></div>`;
 const briefBody=B=>BRIEF_Q.filter(([k])=>B?.[k]).map(([k,l])=>`<div style="padding:10px 0;border-bottom:1px solid #EEE8E8"><div class="lbl">${l}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;color:#231E1F;margin-top:2px">${k==='phone'?`<a href="tel:${h(B[k])}" dir="ltr">${h(B[k])}</a>`:linkify(B[k])}</div></div>`).join('')||'<p class="small" style="color:#7A7072">لسه البريف ماتكتبش.</p>';
+const briefCan=()=>isLead()||!!(S.me&&has(S.me,'creator'));
 async function briefView(cid,name){openSheet(`<div class="empty"><h3>بيحمّل البريف…</h3></div>`);let B=null;try{const d=await db.doc('briefs/'+cid).get();B=d.exists?d.data():null}catch(e){console.warn(e)}
+  if(briefCan())return briefEdit(cid,B||{},name);
   S.edit={kind:'briefv',cid,name};
   openSheet(`<div class="sheet-h"><h3>بريف ${h(name)}</h3><button class="x" data-act="close" aria-label="قفل">✕</button></div>
    <div class="paper">${paperHead('بريف الأكونت',`<b>${h(name)}</b>${B?.updatedAt?.toDate?'<br>آخر تحديث '+dLong(B.updatedAt.toDate().toISOString().slice(0,10)):''}`)}<div class="paper-b">${briefBody(B)}</div></div>
@@ -1786,8 +1788,8 @@ async function distSheet(cid,m){const c=cli(cid);if(!c)return;m=m||S.month;const
    <div class="seg" style="margin-bottom:10px"><button class="${!nxt?'on p':''}" data-act="distM" data-m="${S.month}">الشهر ده (${mName(S.month)})</button><button class="${nxt?'on p':''}" data-act="distM" data-m="${nm}">الشهر الجاي (${mName(nm)})${S.asgN?.[nm]?.[cid]?'':' ●'}</button></div>
    ${nxt&&!done&&S.asg?.[cid]?`<button class="btn sm" data-act="distCopy" style="margin-bottom:10px">📋 انسخ توزيع ${mName(S.month)}</button>`:''}
    ${withM(m,()=>distCardH(c))}`)}
-function briefEdit(cid){ensureBriefs();const c=cli(cid),B=S.briefs?.[cid]||{},RQ=(S.briefReqs||[]).filter(x=>x.cid===cid&&!x.done);S.edit={kind:'brief',cid};
-  openSheet(`<div class="sheet-h"><h3>بريف ${h(c?.name||'')}</h3><button class="x" data-act="close" aria-label="قفل">✕</button></div>
+function briefEdit(cid,B0,nm){if(!B0)ensureBriefs();const c=cli(cid),B=B0||S.briefs?.[cid]||{},RQ=isLead()?(S.briefReqs||[]).filter(x=>x.cid===cid&&!x.done):[];S.edit={kind:'brief',cid};
+  openSheet(`<div class="sheet-h"><h3>بريف ${h(c?.name||nm||'')}</h3><button class="x" data-act="close" aria-label="قفل">✕</button></div>
    ${RQ.length?`<div class="panel" style="border-color:var(--accent);margin-bottom:12px"><h3>طلبات تعديل من التيم</h3>${RQ.map(x=>`<div class="item" style="align-items:flex-start"><div class="grow small"><b>${h(x.name)}</b> · <span class="pkg">${h(x.label||'')}</span><div>${h(x.text)}</div></div><button class="btn xs" data-act="briefReqDone" data-id="${x.id}">تمام ✓</button></div>`).join('')}</div>`:''}
    <div class="stack" style="gap:10px">${BRIEF_Q.map(([k,l])=>`<div class="field"><label class="label" for="bf_${k}">${l}</label>${['owner','phone','followers','startDate'].includes(k)?`<input id="bf_${k}" ${k==='phone'?'inputmode="tel" dir="ltr"':''} ${k==='startDate'?'type="date"':''} value="${h(B[k]??(k==='owner'?c?.contact||'':k==='phone'?c?.phone||'':''))}">`:`<textarea id="bf_${k}" rows="${k==='links'||k==='insights'?3:2}">${h(B[k]||'')}</textarea>`}</div>`).join('')}
    <div><button class="btn primary" data-act="briefSave">حفظ البريف</button></div></div>`)}
