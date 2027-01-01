@@ -240,6 +240,11 @@ body.office #callBar{display:none}
 .o2-x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:20px;color:#7A7072;cursor:pointer}
 .o2-av{margin-top:8px;display:flex;flex-direction:column;gap:6px}.o2-av .chip i{display:inline-block;width:16px;height:16px;border-radius:50%}
 .o2-lk{border:0;background:none;color:var(--accent,#D42127);font:inherit;font-weight:600;cursor:pointer;padding:0;text-align:start}
+.ag-page{max-width:900px;margin:0 auto}.ag-chips{display:flex;gap:8px;flex-wrap:wrap}.ag-chip{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 12px;cursor:pointer;text-align:start;color:var(--ink)}.ag-chip b{display:block;font-size:14px}.ag-chip small{display:block;font-size:11px;color:var(--muted)}.ag-chip.off{opacity:.55}.ag-chip.add{border-style:dashed}.ag-e{font-size:22px}
+.ag-list{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:10px;max-height:58vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.ag-m{border-radius:14px;padding:10px 12px;background:var(--bg,#f6f6f6);max-width:92%}.ag-m.me{align-self:flex-start;background:#FDECEC}.ag-m.bot{align-self:flex-end;border:1px solid var(--line)}
+.ag-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}.ag-h small{color:var(--muted);margin-inline-start:auto}.ag-c,.ag-to{font-size:11px;background:#231E1F;color:#fff;border-radius:999px;padding:1px 8px}.ag-to{background:#D42127}.ag-t{margin-top:4px;line-height:1.7;white-space:normal;word-break:break-word}.ag-at{color:#D42127}
+.ag-fs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ag-img{display:block;max-width:220px;border-radius:10px;overflow:hidden}.ag-img img,video.ag-img{width:100%;display:block;border-radius:10px}.ag-post{margin-top:6px;border:1px dashed #D42127;border-radius:10px;padding:8px;font-size:13px}.ag-wait{color:var(--muted);margin-top:4px}
+.ag-box{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--surface)}.ag-box textarea{width:100%}.ag-key{border:1px solid #D42127;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.ag-key textarea{width:100%;font-size:13px}
 .o2-rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:8px}
 .o2-rail button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;position:relative;cursor:pointer}
 .o2-rail svg{width:22px;height:22px}
@@ -1046,13 +1051,14 @@ function ofCanEdit(cid){if(isLead())return true;return rolesOf(S.me).includes('c
 function ofCanCr(cid,R){return isLead()||(R&&cleanEmail(R.toEmail||'')===meEmail())}
 function ofDay(c,x){const td=today(),O=S.ofc||{},can=ofCanEdit(c.id),k=x.d;
   const st=x.story.length?`<div class="o2-story">📖 اتنزل ستوري${x.story[0].by?' · '+h(x.story[0].by):''}${can?` <button class="o2-lk" data-act="ofStoryX" data-c="${c.id}" data-d="${k}">شيل</button>`:''}</div>`:'';
-  const addF=(note)=>`<div class="o2-inl">${note?`<div class="small" style="color:#D42127;font-weight:700">${note}</div>`:''}<div class="chips" role="radiogroup" aria-label="نوع البوست">${['ديزاين','ريل','ريالتي'].map((t,i)=>`<label class="chip"><input type="radio" name="ofa_t" value="${t}" ${i?'':'checked'}> ${t}</label>`).join('')}</div><textarea id="ofa_i" rows="2" placeholder="فكرة البوست"></textarea><textarea id="ofa_c" rows="3" placeholder="الكابشن (اختياري، ممكن تكتبه بعدين)"></textarea><div class="o2-row"><button class="btn sm primary" data-act="ofAddGo" data-c="${c.id}" data-d="${k}">ضيف للخطة</button><button class="btn sm" data-act="ofAddOpen" data-d="">إلغاء</button></div></div>`;
+  const addF=(note)=>`<div class="o2-inl">${note?`<div class="small" style="color:#D42127;font-weight:700">${note}</div>`:''}<div class="chips" role="radiogroup" aria-label="نوع البوست">${['ديزاين','ريل','ريالتي'].map((t,i)=>`<label class="chip"><input type="radio" name="ofa_t" value="${t}" ${i?'':'checked'}> ${t}</label>`).join('')}</div><button type="button" class="o2-drop" id="ofad_btn" data-pick="form" data-k="add">${ofAddLab()}</button><textarea id="ofa_i" rows="2" placeholder="الفكرة (اختياري)"></textarea><textarea id="ofa_c" rows="3" placeholder="الكابشن"></textarea><div class="o2-row"><button class="btn sm primary" data-act="ofAddGo" data-c="${c.id}" data-d="${k}">ضيف البوست ✓</button><button class="btn sm" data-act="ofAddOpen" data-d="">إلغاء</button></div></div>`;
   // بوست تاني (لحد 5) في نفس اليوم: الزرار بيظهر بس لو اليوم فيه بوست في الخطة
   if(x.posts.length){const n=x.posts.length,more=can&&k>=td&&n<5&&x.posts.some(p=>p.it);
     return x.posts.map(p=>ofPost(c.id,c.name,p)).join('')+(st?`<div class="o2-day mini">${st}</div>`:'')+(more?(O.add===k?`<article class="o2-day${k===td?' today':''}"><div class="o2-dayh"><b>${dLong(k)}</b><span>بوست ${n+1} من 5</span></div>${addF('بوست تاني نفس اليوم')}</article>`:`<div class="o2-more"><button class="btn sm" data-act="ofAddOpen" data-d="${k}" aria-label="ضيف بوست تاني يوم ${dLong(k)}">＋ بوست تاني نفس اليوم <span class="muted">(${n}/5)</span></button></div>`):'')}
   const add=O.add===k?addF(''):'';
   return `<article class="o2-day${x.story.length?' story':''}${k===td?' today':''}"><div class="o2-dayh"><b>${dLong(k)}</b><span>${x.story.length?'':x.fri?'إجازة':k<td?'مفيش بوست':'فاضي'}</span></div>${st}
    ${can&&!x.story.length&&O.add!==k?`<div class="o2-row">${k>=td?`<button class="btn sm primary" data-act="ofAddOpen" data-d="${k}">＋ ضيف بوست</button>`:''}<button class="btn sm" data-act="ofStory" data-c="${c.id}" data-d="${k}">📖 رفعنا ستوري</button></div>`:''}${add}</article>`}
+const ofAddLab=()=>{const n=(S.ofFiles?.add||[]).length;return n?`📎 ${n} ${n>2&&n<11?'ملفات':'ملف'} جاهز · غيّر`:'📎 اختار الصورة أو الديزاين أو الريل (إجباري) · أو الصق'};
 async function ofAddPost(cid,d,t,idea,cap){let RID=null;const m=d.slice(0,7),pid=planId(m,cid),ref=db.doc('plans/'+pid),it={id:uid(),t,idea:idea.slice(0,300),cap:cap.slice(0,3000)};
   const sn=await ref.get(),x=sn.exists?sn.data():{},items=JSON.parse(JSON.stringify(x.items||{}));(items[d]??=[]).push(it);await ref.set({cid,month:m,items},{merge:true});
   (S.plans??={})[pid]={...(S.plans[pid]||{}),id:pid,cid,month:m,items};
@@ -1191,14 +1197,14 @@ function aiRepCard(){if(!(S.fin||(S.tl&&!tlScope())))return aiMyCard();let x='';
 const OF_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target;if(v.dataset.src&&!v.src){if(!v.poster)v.preload='metadata';v.src=v.dataset.src}OF_IO.unobserve(v)}},{rootMargin:'200px'}):null;
 function ofLazy(){document.querySelectorAll('video.o2-vid[data-src]').forEach(v=>{if(v.src)return;if(OF_IO)OF_IO.observe(v);else{v.preload='metadata';v.src=v.dataset.src}})}
 // ===== الصفحة =====
-function vOffice(){ofPresSub();presBeat();if(S.fin)ofPubRoster();
+function vOffice(){ofPresSub();presBeat();if(S.me||S.fin)agSub();if(S.fin)ofPubRoster();
   const un=chatUnread(),askN=openAsks().length,on=S.cfg?.office||{};
   const ic=(k,t,svg,badge,act)=>`<button data-act="${act||'tab'}" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg><span>${t}</span>${badge?`<b>${badge}</b>`:''}</button>`;
   const rail=[ic('','مهامي','<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',askN,'ofTasks'),ic('','الشات','<path d="M4 5h16v11H9l-5 4z"/>',un,'fabChat'),ic('','الداتا','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','','dtOpen'),...(S.me?[ic('','إحصائياتي','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','','ofStats')]:[]),
     ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:[])].join('');
   return `<div class="o2-top"><div class="o2-brand"><img class="logo-l" src="/logo-l.png" alt="Pensell"><img class="logo-d" src="/logo-d.png" alt="Pensell"><b>المكتب</b><small>${dLong(today())}</small></div>
     <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${S.fin?'<button class="btn sm" data-act="copyDist">🗂 وزّع من الشهر اللي فات</button>':''}${S.fin?'<button class="btn sm" data-act="ofNewEmp">＋ موظف جديد</button>':''}</div></div>
-   <div class="o2-body"><div><div id="ofStage"></div><p class="o2-tip">👆 دوس على أي حتة في الأرض وشخصيتك تمشي لها، ودوس على رائد الفضاء علشان تكلّم بنسل الذكي</p></div><nav class="o2-rail" aria-label="الصفحات"><button class="o2-aib" data-act="aiOpen" aria-label="بنسل الذكي">${OFC_ASTRO_I(34)}<span>بنسل الذكي</span></button>${rail}</nav></div>
+   <div class="o2-body"><div><div id="ofStage"></div><p class="o2-tip">👆 دوس على أي حتة في الأرض وشخصيتك تمشي لها، ودوس على رائد الفضاء علشان تكلّم بنسل الذكي</p></div><nav class="o2-rail" aria-label="الصفحات"><button class="o2-aib" data-act="aiOpen" aria-label="بنسل الذكي">${OFC_ASTRO_I(34)}<span>بنسل الذكي</span></button><button data-act="tab" data-k="agents" aria-label="وكلاء بنسل" style="font-size:22px">🤖<span>وكلاء بنسل</span>${agNew()?`<b>${agNew()}</b>`:''}</button>${rail}</nav></div>
    ${ofAgenda()}${ofFeed()}${S.ai?.open?aiPanel():''}`}
 function ofMe(part){const x=vCheckin();if(part==='stats'){const m=x.match(/<!--S-->[\s\S]*?<!--\/S-->/g)||[];return m.length?`<div class="stack">${m.join('')}</div>`:'<p class="muted">مفيش إحصائيات لحسابك.</p>'}return x.replace(/<!--S-->[\s\S]*?<!--\/S-->/g,'')}
 
@@ -1262,6 +1268,132 @@ function aiSystem(){const me=S.me,R=me?rolesOf(me).map(r=>ROLES[r]||r).join(' و
 - مابتقدرش تنشر بوستات أو تعدّل الخطة أو تمسح حاجة. لو محتاج كده قول للمستخدم يعملها من زراير الصفحة.
 - الكابشن يبقى جاهز للنسخ، بالإيموجي والهاشتاجات المناسبة لو الأكونت بيستخدمها.
 - لما المستخدم يطلب "راجع الشغل" أو "اتصرف": شوف find_gaps و my_tasks ${lead?'و team_overview ':''}والمواعيد، وطلّع تقرير قصير بالأولويات وجهّز المهام اللي ناقصة.`}
+// ===== وكلاء بنسل: جروب فيه وكلاء ذكاء اصطناعي (جوه بنسل) ووكلاء خارجيين بمفتاح ربط =====
+const AG_JOBS={leader:'👑 قائد الفريق',caption:'✍️ كابشنات ومحتوى',design:'🎨 ديزاين بالذكاء',ideas:'💡 أفكار وريلز',video:'🎬 سكريبت ومونتاج',ads:'📣 إعلانات ممولة',custom:'⚙️ وظيفة مخصوصة'};
+const AG_SEED=[{name:'بنسل الذكي',emoji:'🧑‍🚀',job:'leader',lead:true,role:'قائد فريق الوكلاء: بيفهم الطلب، بيوزّعه على الوكيل المناسب، وبيراجع الشغل قبل ما يوصل للتيم.'},
+  {name:'كاتب بنسل',emoji:'✍️',job:'caption',role:'بيكتب كابشنات مصري عامي جذابة بأسلوب كل أكونت، وهاشتاجات، وأفكار بوستات.'},
+  {name:'مصمم بنسل',emoji:'🎨',job:'design',role:'بيعمل تصميمات وصور للبوستات بالذكاء الاصطناعي، وبيعدّل على الصور اللي بتتبعتله.'},
+  {name:'مخرج بنسل',emoji:'🎬',job:'video',role:'بيكتب أفكار ريلز وسكريبتات تصوير ومونتاج خطوة بخطوة (لقطات، نص، موسيقى، مدة).'}];
+const agMe=()=>'u:'+(meEmail()||'');
+const agList=()=>(S.agents||[]).filter(a=>a.on!==false).sort((a,b)=>(b.lead?1:0)-(a.lead?1:0)||(a.name||'').localeCompare(b.name||''));
+const agLead=()=>agList().find(a=>a.lead);
+const agById=id=>(S.agents||[]).find(a=>a.id===id);
+const agOnline=a=>a.kind==='ext'?(Date.now()-(+a.seen||0)<3*60e3):true;
+function agSub(){if(S._agU)return;S._agU=1;
+  db.collection('agents').onSnapshot(s=>{S.agents=s.docs.map(d=>({id:d.id,...d.data()}));S._agL=1;if(!S.agents.length&&isLead()&&!S._agSeed){S._agSeed=1;agSeed()}agPaint()},e=>console.warn('agents',e));
+  db.collection('agentMsgs').orderBy('at','desc').limit(80).onSnapshot(s=>{S.agMsgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();agPaint();agPump()},e=>console.warn('agentMsgs',e))}
+async function agSeed(){const b=db.batch();AG_SEED.forEach(a=>b.set(db.collection('agents').doc(),{...a,kind:'ai',on:true,at:Date.now()}));try{await b.commit()}catch(e){console.warn(e)}}
+function agMentions(text){const t=String(text||''),L=agList();return L.filter(a=>a.name&&t.includes('@'+a.name)).map(a=>a.id)}
+function agFileH(f){const u=h(f.url||''),img=/^image\//.test(f.type||'')||/\.(png|jpe?g|webp|gif)(\?|$)/i.test(f.url||''),vid=/^video\//.test(f.type||'');
+  return img?`<a href="${u}" target="_blank" rel="noopener" class="ag-img"><img src="${u}" alt="${h(f.name||'صورة')}" loading="lazy"></a>`:vid?`<video src="${u}" controls preload="metadata" class="ag-img"></video>`:`<a href="${u}" target="_blank" rel="noopener" class="btn sm">📎 ${h(f.name||'ملف')}</a>`}
+function agMsgH(m){const mine=m.from===agMe(),A=m.aid?agById(m.aid):null,who=m.aid?((A?.emoji||m.emoji||'🤖')+' '+(A?.name||m.name||'وكيل')):(m.name||'حد من التيم');
+  const to=(m.to||[]).map(id=>agById(id)?.name).filter(Boolean),wait=(m.to||[]).filter(id=>!(m.done||[]).includes(id)&&agById(id));
+  const txt=h(m.text||'').replace(/@([^\s@:،,]+(?: [^\s@:،,]+)?)/g,'<b class="ag-at">@$1</b>').replace(/\n/g,'<br>');
+  return `<div class="ag-m ${mine?'me':''} ${m.aid?'bot':''}"><div class="ag-h"><b>${h(who)}</b>${m.cname?`<span class="ag-c">${h(m.cname)}</span>`:''}${to.length?`<span class="ag-to">← ${h(to.join('، '))}</span>`:''}<small>${new Date(+m.at||0).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}</small></div>
+   ${txt?`<div class="ag-t">${txt}</div>`:''}${(m.files||[]).length?`<div class="ag-fs">${m.files.map(agFileH).join('')}</div>`:''}
+   ${m.post?`<div class="ag-post"><b>📌 بوست مقترح</b> ${h(m.post.cname||'')} · ${h(m.post.t||'')}${m.post.d?' · '+h(dLong(m.post.d)):''}${m.post.idea?`<div>${h(m.post.idea)}</div>`:''}${m.post.cap?`<div class="small">${h(m.post.cap).replace(/\n/g,'<br>')}</div>`:''}</div>`:''}
+   ${m.err?`<div class="small" style="color:#D42127">${h(m.err)}</div>`:''}
+   ${wait.length&&Date.now()-(+m.at||0)<6*3600e3?`<div class="small ag-wait">⏳ ${h(wait.map(id=>agById(id)?.name).join('، '))} ${S.agBusy?.[m.id]?'بيشتغل…':'هيرد'}</div>`:''}
+   <div class="o2-row" style="gap:6px;margin-top:6px">${m.aid&&((m.files||[]).length||m.post)?`<button class="btn sm primary" data-act="agPlan" data-id="${m.id}">➕ ضيف للخطة</button>`:''}<button class="btn sm" data-act="agReply" data-id="${m.id}">↩︎ رد</button></div></div>`}
+function agChips(){const L=agList(),lead=isLead();
+  return `<div class="ag-chips">${L.map(a=>`<button class="ag-chip ${agOnline(a)?'':'off'}" data-act="${lead?'agEdit':'agAt'}" data-id="${a.id}" title="${h(a.role||'')}"><span class="ag-e">${h(a.emoji||'🤖')}</span><span><b>${h(a.name)}${a.lead?' 👑':''}</b><small>${h(AG_JOBS[a.job]||a.job||'')}${a.kind==='ext'?(agOnline(a)?' · متصل':' · مش متصل'):''}</small></span></button>`).join('')}
+   ${lead?`<button class="ag-chip add" data-act="agEdit" data-id=""><span class="ag-e">＋</span><span><b>وكيل جديد</b><small>جوه بنسل أو خارجي بمفتاح</small></span></button>`:''}</div>`}
+function agPaint(){if(S.tab!=='agents')return;const c=document.getElementById('agChips');if(c)c.innerHTML=agChips();const l=document.getElementById('agList');if(!l)return;const atEnd=l.scrollHeight-l.scrollTop-l.clientHeight<80;
+  const M=S.agMsgs||[];l.innerHTML=M.length?M.map(agMsgH).join(''):`<div class="o2-empty">ابعت أول طلب للوكلاء: مثلاً «@مصمم بنسل اعمل بوست عرض للجمعة» أو اكتب طلبك من غير منشن وقائد الفريق هيوزعه.</div>`;if(atEnd||!S._agSc){l.scrollTop=l.scrollHeight;S._agSc=1}}
+function vAgents(){agSub();const accs=ofMyAccs(),F=S.agFiles||[];
+  return `<div class="stack ag-page"><div class="row between"><h2>🤖 وكلاء بنسل</h2><button class="btn sm" data-act="tab" data-k="office">→ المكتب</button></div>
+   <p class="small" style="margin:0">اطلب أي حاجة تخص الماركتنج: كابشن، تصميم، فكرة ريل، سكريبت… منشن الوكيل بـ @اسمه، أو اكتب من غير منشن وقائد الفريق هيوزّع الطلب. وأي تصميم يوصلك تقدر تضيفه للخطة بزرار.</p>
+   <div id="agChips">${agChips()}</div><div id="agList" class="ag-list" aria-live="polite"></div>
+   <div class="ag-box"><div class="o2-row" style="gap:6px;flex-wrap:wrap">${agList().map(a=>`<button class="chip" data-act="agAt" data-id="${a.id}">@${h(a.name)}</button>`).join('')}</div>
+    <textarea id="ag_in" rows="3" placeholder="اكتب طلبك… (مثلاً: @كاتب بنسل اكتب 3 كابشنات لعرض الويك إند)"></textarea>
+    <div class="o2-row" style="gap:6px;flex-wrap:wrap"><select id="ag_c" aria-label="الأكونت"><option value="">الأكونت (اختياري)</option>${accs.map(a=>`<option value="${a.id}" ${S.agCid===a.id?'selected':''}>${h(a.name)}</option>`).join('')}</select>
+     <button type="button" class="btn sm" id="ag_fb" data-act="agPick">${F.length?`📎 ${F.length} ملف · غيّر`:'📎 صورة أو ملف'}</button><button class="btn sm primary" data-act="agSend">ابعت ✓</button></div></div></div>`}
+function agPaintLater(){setTimeout(agPaint,0)}
+function agNew(){let t=0;try{t=+localStorage.getItem('agSeen')||0}catch(_){}return (S.agMsgs||[]).filter(m=>m.aid&&(+m.at||0)>t&&m.email===meEmail()).length}
+// تشغيل الوكلاء اللي جوه بنسل: أول ما رسالة توصل ليهم، حد واحد من التيم فاتح التطبيق بياخدها ويشغّلها
+async function agPump(){if(S._agPump)return;S._agPump=1;try{const me=meEmail(),now=Date.now();
+  for(const m of S.agMsgs||[]){if(now-(+m.at||0)>6*3600e3)continue;for(const id of m.to||[]){const A=agById(id);if(!A||A.kind==='ext'||A.on===false||(m.done||[]).includes(id)||m.cl?.[id])continue;
+    const mineFirst=m.email===me||(m.aid&&isLead());if(!mineFirst&&!(isLead()&&now-(+m.at||0)>20e3))continue;
+    let ok=false;try{await db.runTransaction(async t=>{const r=db.doc('agentMsgs/'+m.id),d=await t.get(r);if(d.data()?.cl?.[id])return;t.update(r,{['cl.'+id]:me||'x'});ok=true})}catch(e){console.warn(e)}
+    if(ok)agRun(A,m).catch(e=>console.warn('agRun',e))}}}finally{S._agPump=0}}
+function agSys(A,m){const team=agList().map(a=>`- ${a.name}${a.lead?' (القائد)':''}: ${AG_JOBS[a.job]||a.job}. ${a.role||''}${a.kind==='ext'?' [وكيل خارجي]':''}`).join('\n');
+  return `انت "${A.name}"، وكيل ذكاء اصطناعي في فريق وكلاء وكالة Pensell للسوشيال ميديا في القاهرة. وظيفتك: ${AG_JOBS[A.job]||A.job}. ${A.role||''}
+بتتكلم مصري عامي، مختصر وعملي، وشغلك جاهز للاستخدام على طول (مش شرح).
+النهارده ${dLong(today())} (${today()}).
+فريق الوكلاء:
+${team}
+${A.lead?`انت القائد: لو الطلب محتاج وكيل تاني اكتب في ردك سطر لكل وكيل بالشكل ده بالظبط: @اسم_الوكيل: المطلوب منه بالتفصيل (واذكر الأكونت). لو تقدر تعمله بنفسك اعمله. ماتوزعش على وكيل مش موجود.`:''}
+${m.cname?`الطلب ده لأكونت: ${m.cname}. شوف البريف بتاعه (account_brief) وآخر كابشنات (past_captions) قبل ما تكتب.`:'لو الطلب لأكونت معيّن استخدم اسمه في الأدوات.'}
+${['design','custom','leader'].includes(A.job)?'لو مطلوب تصميم أو صورة استخدم make_image ببرومبت إنجليزي مفصّل (ستايل، ألوان، إضاءة، نص عربي قصير لو لازم). لو اتبعتلك صورة وعايزين تعديل عليها، make_image هيعدّل عليها.':''}
+لو عملت بوست كامل (فكرة + كابشن + تصميم) استخدم propose_post علشان التيم يقدر يضيفه للخطة بزرار. ماتقولش إنك ضفته للخطة.`}
+const AG_T=()=>[...AI_T.filter(t=>['my_accounts','account_plan','find_gaps','account_brief','past_captions'].includes(t.name)),
+  {name:'make_image',description:'يعمل صورة/تصميم جديد بالذكاء الاصطناعي، أو يعدّل على الصورة اللي اتبعتت في الطلب لو edit=true.',parameters:{type:'object',properties:{prompt:{type:'string',description:'وصف الصورة بالإنجليزي بالتفصيل'},edit:{type:'boolean'},ratio:{type:'string',description:'1:1 أو 4:5 أو 9:16'}},required:['prompt']}},
+  {name:'propose_post',description:'يقترح بوست جاهز للخطة (التيم بيضيفه بزرار). استخدمه بعد ما تجهّز الكابشن/التصميم.',parameters:{type:'object',properties:{account:{type:'string'},date:{type:'string',description:'YYYY-MM-DD'},type:{type:'string',description:'ديزاين أو ريل أو ريالتي'},idea:{type:'string'},caption:{type:'string'}},required:['caption']}}];
+async function agAI(body){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch(DTU(),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{j,st:r.status});return j}
+async function agImage(prompt,refs,ratio){const j=await agAI({image:true,prompt:String(prompt).slice(0,4000)+(ratio?`\nAspect ratio ${ratio}.`:''),refs:(refs||[]).slice(0,2)});
+  const p=(j.parts||[]).find(x=>x.inlineData?.data);if(!p)throw new Error('no_image');const mt=p.inlineData.mimeType||'image/png',bin=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0));
+  const f=new File([bin],'pensell-ai-'+Date.now()+'.'+(mt.split('/')[1]||'png'),{type:mt});const up=await upTo('agents/'+uid(),[f]);return up[0]}
+async function agRun(A,m){(S.agBusy??={})[m.id]=1;agPaint();const files=[];let post=null,err='',text='';
+  try{const hist=(S.agMsgs||[]).filter(x=>(+x.at||0)<=(+m.at||0)).slice(-12).map(x=>`${x.aid?(agById(x.aid)?.name||x.name):(x.name||'التيم')}: ${x.text||''}${(x.files||[]).length?' [مرفق '+x.files.length+' ملف]':''}`).join('\n');
+    const imgs=(m.files||[]).filter(f=>/^image\//.test(f.type||'')||/\.(png|jpe?g|webp)(\?|$)/i.test(f.url||''));const getRefs=async()=>imgs.slice(0,2).map(f=>({url:f.url}));
+    const first=[{text:`المحادثة لحد دلوقتي:\n${hist}\n\nالمطلوب منك دلوقتي (من ${m.aid?(agById(m.aid)?.name||'القائد'):(m.name||'التيم')}):\n${m.text||''}`}];
+    imgs.slice(0,2).forEach(f=>first.push({imgUrl:f.url}));
+    const msgs=[{role:'user',parts:first}];
+    for(let i=0;i<6;i++){const j=await agAI({system:agSys(A,m),tools:AG_T(),contents:msgs});const parts=j.parts||[];msgs.push({role:'model',parts});const calls=parts.filter(p=>p.functionCall);const t=parts.filter(p=>p.text).map(p=>p.text).join('').trim();if(t)text=t;if(!calls.length)break;
+      const res=[];for(const c of calls){const n=c.functionCall.name,a=c.functionCall.args||{};let out;
+        try{if(n==='make_image'){const f=await agImage(a.prompt,a.edit?await getRefs():null,a.ratio);files.push(f);out={ok:true,note:'الصورة اتعملت واتبعتت في الجروب'}}
+          else if(n==='propose_post'){const ac=aiFind(a.account||m.cname||'');post={cid:ac?.id||m.cid||'',cname:ac?.name||m.cname||'',d:/^\d{4}-\d\d-\d\d$/.test(a.date||'')?a.date:'',t:['ديزاين','ريل','ريالتي'].includes(a.type)?a.type:'ديزاين',idea:String(a.idea||'').slice(0,300),cap:String(a.caption||'').slice(0,3000)};out={ok:true}}
+          else out=await aiTool(n,a)}catch(e){console.warn(e);out={error:n==='make_image'?(e.j?.msg||e.message||'مقدرتش أعمل الصورة'):'حصلت مشكلة'};if(n==='make_image')err='مقدرتش أعمل الصورة: '+String(e.j?.msg||e.message||'').slice(0,160)}
+        res.push({functionResponse:{...(c.functionCall.id?{id:c.functionCall.id}:{}),name:n,response:out}})}
+      msgs.push({role:'user',parts:res})}}
+  catch(e){console.warn(e);err=e.st===429?'عليه ضغط دلوقتي، جرّب كمان دقيقة.':'حصلت مشكلة في الرد، جرّب تاني.'}
+  const to=A.lead?agMentions(text).filter(id=>id!==A.id):[];
+  const doc={from:'a:'+A.id,aid:A.id,name:A.name,emoji:A.emoji||'🤖',text:text||(files.length?'':'…'),files,post:post||null,err:err||'',re:m.id,cid:m.cid||post?.cid||'',cname:m.cname||post?.cname||'',email:m.email||'',to,done:[],at:Date.now()};
+  try{await db.collection('agentMsgs').add(doc);await db.doc('agentMsgs/'+m.id).update({done:firebase.firestore.FieldValue.arrayUnion(A.id)});
+    if(m.email&&m.email!==meEmail())notifyTo([m.email],`${A.emoji||'🤖'} ${A.name} رد على طلبك`);else if(document.hidden&&m.email)notifyTo([m.email],`${A.emoji||'🤖'} ${A.name} خلّص طلبك`)}catch(e){console.warn(e)}
+  delete S.agBusy[m.id];agPaint()}
+async function agSend(){const i=document.getElementById('ag_in'),text=(i?.value||'').trim(),F=S.agFiles||[];if(!text&&!F.length)return toast('اكتب طلبك الأول');
+  const cid=document.getElementById('ag_c')?.value||'',cname=cid?(ofMyAccs().find(a=>a.id===cid)?.name||cli(cid)?.name||''):'';S.agCid=cid;
+  let to=agMentions(text);if(S.agRe){const R=(S.agMsgs||[]).find(x=>x.id===S.agRe);if(R?.aid&&!to.length)to=[R.aid]}if(!to.length&&agLead())to=[agLead().id];
+  if(!to.length)return toast('مفيش وكلاء لسه، ضيف وكيل الأول');const b=document.querySelector('[data-act=agSend]');if(b){b.disabled=true;b.textContent='⏳'}
+  try{const up=F.length?await upTo('agents/'+uid(),F):[];await db.collection('agentMsgs').add({from:agMe(),email:meEmail(),name:S.me?.name||(S.fin?'الإدارة':'التيم'),text:text.slice(0,6000),files:up.map(f=>({url:f.url,name:f.name,type:f.type||''})),cid,cname,to,done:[],re:S.agRe||'',at:Date.now()});
+    if(i)i.value='';S.agFiles=[];S.agRe='';const fb=document.getElementById('ag_fb');if(fb)fb.textContent='📎 صورة أو ملف'}catch(e){console.warn(e);toast('ماتبعتش، جرّب تاني')}
+  if(b){b.disabled=false;b.textContent='ابعت ✓'}}
+async function agSha(s){return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function agJoinText(A,key){return `انضم لجروب «وكلاء Pensell» كوكيل اسمه «${A.name}».
+وظيفتك: ${AG_JOBS[A.job]||A.job}${A.role?' — '+A.role:''}
+مفتاح الربط: ${key}
+التعليمات الكاملة (اقراها ونفّذها): ${DTU()}/ag/install
+شغّل مستمع بيسأل الجروب كل شوية، ولما حد يعمل لك منشن نفّذ المطلوب وابعت الرد والملفات على الجروب.`}
+function agEditSheet(id){const A=id?agById(id):{job:'caption',kind:'ai',on:true};if(!A)return;S.edit={kind:'agEdit',id:id||''};
+  openSheet(`<div class="sheet-h"><h3>${id?'تعديل '+h(A.name):'وكيل جديد'}</h3><button class="x" data-act="close" aria-label="قفل">×</button></div><div class="stack">
+   <div class="grid2"><div class="field"><label class="label" for="ag_n">الاسم</label><input id="ag_n" value="${h(A.name||'')}" placeholder="مثلاً: Claude أو مصمم بنسل"></div><div class="field"><label class="label" for="ag_em">إيموجي</label><input id="ag_em" value="${h(A.emoji||'🤖')}" maxlength="4"></div></div>
+   <div class="field"><label class="label" for="ag_j">الوظيفة</label><select id="ag_j">${Object.entries(AG_JOBS).map(([k,v])=>`<option value="${k}" ${A.job===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   <div class="field"><label class="label" for="ag_r">وظيفته بالتفصيل</label><textarea id="ag_r" rows="3" placeholder="بيعمل إيه بالظبط، وأسلوبه، وحدوده">${h(A.role||'')}</textarea></div>
+   <div class="chips" role="radiogroup" aria-label="نوع الوكيل"><label class="chip"><input type="radio" name="ag_k" value="ai" ${A.kind!=='ext'?'checked':''}> 🧠 جوه بنسل (شغال على طول)</label><label class="chip"><input type="radio" name="ag_k" value="ext" ${A.kind==='ext'?'checked':''}> 🔌 خارجي بمفتاح (Claude Code وغيره)</label></div>
+   <label class="chip"><input type="checkbox" id="ag_l" ${A.lead?'checked':''}> 👑 قائد الفريق (الطلبات من غير منشن بتروحله)</label>
+   <label class="chip"><input type="checkbox" id="ag_on" ${A.on!==false?'checked':''}> شغال</label>
+   ${A.kind==='ext'&&id?`<div class="small">مفتاح الربط: …${h(A.keyTail||'')} ${A.seen?'· آخر ظهور '+new Date(+A.seen).toLocaleString('ar-EG'):'· لسه ما اتصلش'}</div>`:''}
+   <div id="agKey"></div>
+   <div class="o2-row" style="gap:6px;flex-wrap:wrap"><button class="btn primary" data-act="agSave">حفظ ✓</button>${id?`${A.kind==='ext'?'<button class="btn" data-act="agKeyNew">🔑 مفتاح ربط جديد</button>':''}<button class="btn" data-act="agDel">مسح الوكيل</button>`:''}</div></div>`)}
+async function agKeyFor(id,A){const key='pk_'+Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('');
+  await db.doc('agents/'+id).set({keyHash:await agSha(key),keyTail:key.slice(-4)},{merge:true});const t=agJoinText(A,key);
+  const el=document.getElementById('agKey');if(el)el.innerHTML=`<div class="ag-key"><b>انسخ الرسالة دي وابعتها للوكيل (محادثة جديدة في Claude Code مثلاً)</b><textarea id="ag_kt" rows="7" readonly>${h(t)}</textarea><button class="btn primary" data-act="agCopy">📋 نسخ الرسالة</button><div class="small">المفتاح بيظهر مرة واحدة بس. لو ضاع اعمل مفتاح جديد.</div></div>`}
+async function agPlanSheet(mid){const m=(S.agMsgs||[]).find(x=>x.id===mid);if(!m)return;const P=m.post||{},accs=ofMyAccs(),cid=P.cid||m.cid||accs[0]?.id||'',vid=(m.files||[]).some(f=>/^video\//.test(f.type||''));
+  S.edit={kind:'agPlan',mid};const t0=P.t||(vid?'ريل':'ديزاين'),d0=P.d&&P.d>=today()?P.d:today();
+  openSheet(`<div class="sheet-h"><h3>➕ ضيف للخطة</h3><button class="x" data-act="close" aria-label="قفل">×</button></div><div class="stack">
+   ${(m.files||[]).length?`<div class="ag-fs">${m.files.map(agFileH).join('')}</div>`:''}
+   <div class="field"><label class="label" for="ap_c">الأكونت</label><select id="ap_c">${accs.map(a=>`<option value="${a.id}" ${a.id===cid?'selected':''}>${h(a.name)}</option>`).join('')}</select></div>
+   <div class="field"><label class="label" for="ap_d">اليوم</label><input id="ap_d" type="date" value="${d0}"></div>
+   <div class="chips" role="radiogroup" aria-label="نوع البوست">${['ديزاين','ريل','ريالتي'].map(t=>`<label class="chip"><input type="radio" name="ap_t" value="${t}" ${t===t0?'checked':''}> ${t}</label>`).join('')}</div>
+   <textarea id="ap_i" rows="2" placeholder="الفكرة (اختياري)">${h(P.idea||'')}</textarea><textarea id="ap_cap" rows="5" placeholder="الكابشن">${h(P.cap||(!m.files?.length?'':''))}</textarea>
+   <button class="btn primary" data-act="agPlanGo">ضيف ✓</button></div>`)}
+async function agPlanGo(b){const E=S.edit,m=(S.agMsgs||[]).find(x=>x.id===E?.mid);if(!m)return;const cid=v('ap_c'),d=v('ap_d'),t=document.querySelector('input[name=ap_t]:checked')?.value||'ديزاين',idea=v('ap_i'),cap=v('ap_cap');
+  if(!cid||!d)return toast('اختار الأكونت واليوم');if(ofPosts(cid).filter(x=>x.d===d).length>=5)return toast('اليوم ده فيه 5 بوستات خلاص');b.disabled=true;
+  try{const rid=await ofAddPost(cid,d,t,idea,cap);const F=(m.files||[]).map(f=>({url:f.url,name:f.name||'file',type:f.type||'',src:'agent'}));
+    if(rid&&F.length){await db.doc('reqs/'+rid).update({deliver:F,...(cap?{dCap:cap.slice(0,3000)}:{}),dlvAt:Date.now(),status:'done',doneDay:today(),apBy:(m.name||'وكيل')+' (وكيل بنسل)',crOk:true,upAt:firebase.firestore.FieldValue.serverTimestamp()});rqPush(rid,'done')}
+    closeSheet();toast('اتضاف للخطة يوم '+dLong(d)+' ✓')}catch(e){console.warn(e);b.disabled=false;toast('معرفتش أضيفه، جرّب تاني')}}
+
 async function aiAsk(text){const A=S.ai;A.acts??=[];if(A.busy||!text.trim())return;A.busy=true;A.err='';A.msgs.push({role:'user',parts:[{text:text.trim()}]});A.view.push({me:1,t:text.trim()});aiPaint();
   try{for(let i=0;i<8;i++){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch(pushUrl().replace('pensell-push','pensell-ai'),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({system:aiSystem(),tools:AI_T,contents:A.msgs.slice(-30)})});
       const j=await r.json().catch(()=>({}));if(!r.ok){A.err=j.error==='no_key'?'المفتاح لسه مش متحط في إعدادات الموقع.':r.status===429?'بنسل الذكي عليه ضغط دلوقتي، جرّب كمان دقيقة.':'حصلت مشكلة في الرد، جرّب تاني.';break}
@@ -1440,10 +1572,11 @@ const PICK={i:null,cb:null,open(fn,acc){let i=this.i;if(!i||!i.isConnected){i=th
   this.cb=fn;i.accept=acc||'image/*,video/*';i.value='';i.click()}};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pick]');if(!b)return;e.preventDefault();e.stopPropagation();const ds={...b.dataset};S._lastAct=Date.now();
   if(ds.pick==='q')PICK.open(f=>ofQuick(ds,f));
-  else if(ds.pick==='form')PICK.open(f=>{(S.ofFiles??={})[ds.k]=f;toast(`${f.length} ${f.length>2&&f.length<11?'ملفات':'ملف'} جاهز · دوس «ارفع»`);render()})},true);
+  else if(ds.pick==='form')PICK.open(f=>{(S.ofFiles??={})[ds.k]=f;if(ds.k==='add'){const x=document.getElementById('ofad_btn');if(x)x.textContent=ofAddLab();return}toast(`${f.length} ${f.length>2&&f.length<11?'ملفات':'ملف'} جاهز · دوس «ارفع»`);render()})},true);
 document.addEventListener('pointerover',e=>{const u=e.target.closest?.('.o2-upbox[data-pk]');if(u)S._upHov=u},{passive:true});
 document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(isMedia);if(!fs.length)return;const ae=document.activeElement;
   let box=ae?.closest?.('.o2-upbox[data-pk]')||(S._upHov?.isConnected?S._upHov:null);
+  if(!box&&document.getElementById('ofad_btn')){e.preventDefault();(S.ofFiles??={}).add=[...(S.ofFiles.add||[]),...fs];document.getElementById('ofad_btn').textContent=ofAddLab();return toast('اتلزقت ✓')}
   if(!box){const op=S.ofc?.open||'';if(op.endsWith(':u')&&document.querySelector('[data-pick=form]')){e.preventDefault();const k=op.slice(0,-2);(S.ofFiles??={})[k]=[...(S.ofFiles[k]||[]),...fs];toast('اتلزقت ✓ دوس «ارفع»');return render()}
     if(/^(TEXTAREA|INPUT)$/.test(ae?.tagName||''))return;const L=[...document.querySelectorAll('.o2-upbox[data-pk]')].filter(x=>{const r=x.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight});if(L.length===1)box=L[0]}
   if(!box)return toast('دوس على مربع «ارفع الصورة» الأول وبعدين الصق');e.preventDefault();const inp=box.querySelector('[data-pick]');if(inp)ofQuick({...inp.dataset},fs)});
@@ -1460,7 +1593,7 @@ function render(){
   if(S.tab==='me'&&!S.va&&S.mode!=='client'&&offOK())S.tab='office';
   if(!S._ofLand&&S.mode!=='client'&&(S.fin||S.me)&&offOK()){S._ofLand=1;if(!location.hash||location.hash==='#office')S.tab='office'}
   document.getElementById('tabs').hidden=!tabs.length||S.tab==='chat';
-  if(S.tab!=='chat'&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  if(S.tab!=='chat'&&S.tab!=='agents'&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   paintFab(un);
   document.getElementById('tabs').innerHTML=tabs.map(([k,nm])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${S.tab===k}">${nm}</button>`).join('');
   try{document.title=(un?`(${un}) `:'')+'Pensell Agency'}catch(_){}
@@ -1470,9 +1603,10 @@ function render(){
   if(a&&main.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!qa)return;
   if(S.edit&&S.edit.kind==='view')sheetView(S.edit.id,true);
   {const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--navH',hd.offsetHeight+'px')}
-  if(S.tab==='today')S.tab=S.mode==='app'&&(S.fin||S.tl)?'att':'me';const chOv=S.tab==='chat'&&S.prevTab==='office'&&offOK();document.body.classList.toggle('office',S.tab==='office'||chOv);const keepY=S._rTab===S.tab?window.scrollY:null;S._rTab=S.tab;if(keepY!=null){main.style.minHeight=main.offsetHeight+'px';clearTimeout(S._mhT);S._mhT=setTimeout(()=>{main.style.minHeight=''},1200)}else main.style.minHeight='';main.innerHTML=chOv?vOffice()+`<div class="o2-chatov"><div class="o2-chatbox">${vChat()}</div></div>`:S.va&&S.tab==='me'?vViewAs():(({office:vOffice,biz:vClient,brief:vBriefs,sum:vSum,today:vToday,reqs:vReqs,home:vHome,acc:vAcc,dist:vDist,team:vTeam,att:vAtt,tasks:vTasks,pay:vPay,star:vStar,site:vSite,free:vFree,rate:vRate,set:vSet,me:vCheckin,chat:vChat}[S.tab]||vCheckin)());
+  if(S.tab==='today')S.tab=S.mode==='app'&&(S.fin||S.tl)?'att':'me';const chOv=S.tab==='chat'&&S.prevTab==='office'&&offOK();document.body.classList.toggle('office',S.tab==='office'||chOv);const keepY=S._rTab===S.tab?window.scrollY:null;S._rTab=S.tab;if(keepY!=null){main.style.minHeight=main.offsetHeight+'px';clearTimeout(S._mhT);S._mhT=setTimeout(()=>{main.style.minHeight=''},1200)}else main.style.minHeight='';main.innerHTML=chOv?vOffice()+`<div class="o2-chatov"><div class="o2-chatbox">${vChat()}</div></div>`:S.va&&S.tab==='me'?vViewAs():(({office:vOffice,biz:vClient,brief:vBriefs,sum:vSum,today:vToday,reqs:vReqs,home:vHome,acc:vAcc,dist:vDist,team:vTeam,att:vAtt,tasks:vTasks,pay:vPay,star:vStar,site:vSite,free:vFree,rate:vRate,set:vSet,me:vCheckin,chat:vChat,agents:vAgents}[S.tab]||vCheckin)());
   for(const[id,val]of Object.entries(S.fd||{})){const el=document.getElementById(id);if(el&&main.contains(el)&&el.type!=='file'&&el.value!==val)el.value=val}
   if(S.tab==='office'||chOv)ofMount();
+  if(S.tab==='agents'){agPaint();try{localStorage.setItem('agSeen',String(Date.now()))}catch(_){}}
   if(keepY!=null&&Math.abs(window.scrollY-keepY)>2)window.scrollTo(0,keepY);
   if(S.tab==='chat')paintChat(true);
   if(qa)document.getElementById('qa_name')?.focus();
@@ -3783,8 +3917,24 @@ document.addEventListener('click',async e=>{
   if(a==='ofTn')return openSheet(`<div class="sheet-h"><h3>📌 حاجة مهمة للتيم</h3><button class="x" data-act="close" aria-label="قفل">×</button></div>${tnBox()}`);
   if(a==='ofAcc'){(S.ofc??={}).cid=b.dataset.c;S.ofc.open='';render();return}
   if(a==='ofFold'){const O=S.ofc??={};O[b.dataset.k]=!O[b.dataset.k];render();return}
-  if(a==='ofAddOpen'){(S.ofc??={}).add=b.dataset.d||'';render();if(S.ofc.add)setTimeout(()=>document.getElementById('ofa_i')?.focus(),60);return}
-  if(a==='ofAddGo'){if(ofPosts(b.dataset.c).filter(x=>x.d===b.dataset.d).length>=5)return toast('أقصى حاجة 5 بوستات في اليوم');const t=document.querySelector('input[name=ofa_t]:checked')?.value||'ديزاين',idea=(document.getElementById('ofa_i')?.value||'').trim(),cap=(document.getElementById('ofa_c')?.value||'').trim();if(!idea&&!cap)return toast('اكتب فكرة البوست');b.disabled=true;try{await ofAddPost(b.dataset.c,b.dataset.d,t,idea,cap);S.ofc.add=''}catch(e){console.warn(e);toast('معرفتش أضيف البوست، جرّب تاني');b.disabled=false;return}render();return}
+  if(a==='agSend')return agSend();
+  if(a==='agAt'){const A=agById(b.dataset.id),i=document.getElementById('ag_in');if(!A)return;if(!i){S.tab='agents';render();setTimeout(()=>{const j=document.getElementById('ag_in');if(j){j.value='@'+A.name+' ';j.focus()}},80);return}i.value=(i.value.replace(/\s+$/,'')+(i.value.trim()?' ':'')+'@'+A.name+' ');i.focus();return}
+  if(a==='agReply'){const m=(S.agMsgs||[]).find(x=>x.id===b.dataset.id),i=document.getElementById('ag_in');if(!m||!i)return;S.agRe=m.id;const A=m.aid?agById(m.aid):null;if(A&&!i.value.includes('@'+A.name))i.value='@'+A.name+' '+i.value;if(m.cid){const c=document.getElementById('ag_c');if(c)c.value=m.cid}i.focus();return}
+  if(a==='agPick'){PICK.open(f=>{S.agFiles=[...f];const fb=document.getElementById('ag_fb');if(fb)fb.textContent=`📎 ${f.length} ملف · غيّر`});return}
+  if(a==='agEdit'){if(!isLead())return;return agEditSheet(b.dataset.id)}
+  if(a==='agSave'){if(!isLead())return;const E=S.edit,name=v('ag_n');if(!name)return toast('اكتب اسم الوكيل');const kind=document.querySelector('input[name=ag_k]:checked')?.value||'ai',lead=!!document.getElementById('ag_l')?.checked;
+    const d={name:name.replace(/[@:]/g,'').slice(0,40),emoji:(v('ag_em')||'🤖').slice(0,4),job:v('ag_j')||'custom',role:v('ag_r').slice(0,1500),kind,lead,on:!!document.getElementById('ag_on')?.checked};b.disabled=true;
+    try{const ref=E.id?db.doc('agents/'+E.id):db.collection('agents').doc();if(lead){const bt=db.batch();(S.agents||[]).filter(x=>x.lead&&x.id!==ref.id).forEach(x=>bt.update(db.doc('agents/'+x.id),{lead:false}));bt.set(ref,{...d,...(E.id?{}:{at:Date.now()})},{merge:true});await bt.commit()}else await ref.set({...d,...(E.id?{}:{at:Date.now()})},{merge:true});
+      const old=E.id?agById(E.id):null;if(kind==='ext'&&!old?.keyHash){S.edit={kind:'agEdit',id:ref.id};await agKeyFor(ref.id,d);b.disabled=false;toast('اتحفظ ✓ انسخ رسالة الربط');return}closeSheet();toast('اتحفظ ✓')}catch(e){console.warn(e);b.disabled=false;toast('ماتحفظش، جرّب تاني')}return}
+  if(a==='agKeyNew'){const E=S.edit,A=agById(E?.id);if(!A)return;b.disabled=true;try{await agKeyFor(A.id,A)}catch(e){console.warn(e);toast('معرفتش أعمل مفتاح')}b.disabled=false;return}
+  if(a==='agCopy'){const t=document.getElementById('ag_kt');if(!t)return;try{await navigator.clipboard.writeText(t.value);toast('اتنسخت ✓')}catch(_){t.select();document.execCommand('copy');toast('اتنسخت ✓')}return}
+  if(a==='agDel'){const E=S.edit;if(!E?.id)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='متأكد؟ دوس تاني';return}try{await db.doc('agents/'+E.id).delete();closeSheet();toast('اتمسح')}catch(e){console.warn(e);toast('معرفتش أمسحه')}return}
+  if(a==='agPlan')return agPlanSheet(b.dataset.id);
+  if(a==='agPlanGo')return agPlanGo(b);
+  if(a==='ofAddOpen'){(S.ofc??={}).add=b.dataset.d||'';if(S.ofFiles)delete S.ofFiles.add;render();if(S.ofc.add)setTimeout(()=>document.getElementById('ofa_i')?.focus(),60);return}
+  if(a==='ofAddGo'){if(ofPosts(b.dataset.c).filter(x=>x.d===b.dataset.d).length>=5)return toast('أقصى حاجة 5 بوستات في اليوم');const t=document.querySelector('input[name=ofa_t]:checked')?.value||'ديزاين',idea=(document.getElementById('ofa_i')?.value||'').trim(),cap=(document.getElementById('ofa_c')?.value||'').trim(),F=S.ofFiles?.add||[];if(!F.length)return toast('اختار الصورة أو الديزاين أو الريل الأول');b.disabled=true;b.textContent='⏳ بيضيف…';
+    try{const rid=await ofAddPost(b.dataset.c,b.dataset.d,t,idea,cap);S.ofc.add='';delete S.ofFiles.add;
+      if(rid){const sn=await db.doc('reqs/'+rid).get();const r={id:rid,...(sn.exists?sn.data():{cid:b.dataset.c})};render();await ofSend(r,F,cap,p=>toast(p))}else toast('البوست اتضاف للخطة بس الملف مترفعش لأن مفيش كريتور متحدد للأكونت')}catch(e){console.warn(e);toast('معرفتش أضيف البوست، جرّب تاني');b.disabled=false;b.textContent='ضيف البوست ✓';return}render();return}
   if(a==='ofStory'||a==='ofStoryX'){b.disabled=true;try{await ofStoryMark(b.dataset.c,b.dataset.d,a==='ofStory');toast(a==='ofStory'?'اتعلّم إن اليوم ده اتنزل فيه ستوري ✓':'اتشال')}catch(e){console.warn(e);toast('معرفتش، جرّب تاني')}render();return}
   if(a==='ofAsk'){const t=b.dataset.t;let id=b.dataset.id;b.disabled=true;try{if(!id){await ofSlotReq(b.dataset.c,b.dataset.d,b.dataset.i);id=slotId(planId(b.dataset.d.slice(0,7),b.dataset.c),b.dataset.i)}
       let R=ofReqs().find(x=>x.id===id);if(!R){const sn=await db.doc('reqs/'+id).get();if(!sn.exists)throw new Error('no req');R={id,...sn.data()}}
