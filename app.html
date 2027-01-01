@@ -1280,9 +1280,9 @@ const agLead=()=>agList().find(a=>a.lead);
 const agById=id=>(S.agents||[]).find(a=>a.id===id);
 const agOnline=a=>a.kind==='ext'?(Date.now()-(+a.seen||0)<3*60e3):true;
 function agSub(){if(S._agU)return;S._agU=1;
-  db.collection('agents').onSnapshot(s=>{S.agents=s.docs.map(d=>({id:d.id,...d.data()}));S._agL=1;if(!S.agents.length&&isLead()&&!S._agSeed){S._agSeed=1;agSeed()}agPaint()},e=>console.warn('agents',e));
+  db.collection('agents').onSnapshot(s=>{S.agents=s.docs.map(d=>({id:d.id,...d.data()}));S._agL=1;if(!S.agents.length&&!s.metadata?.fromCache&&S.fin&&!S._agSeed&&!(S.cfg?.agSeeded)){S._agSeed=1;agSeed()}agPaint()},e=>console.warn('agents',e));
   db.collection('agentMsgs').orderBy('at','desc').limit(80).onSnapshot(s=>{S.agMsgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();agPaint();agPump()},e=>console.warn('agentMsgs',e))}
-async function agSeed(){const b=db.batch();AG_SEED.forEach(a=>b.set(db.collection('agents').doc(),{...a,kind:'ai',on:true,at:Date.now()}));try{await b.commit()}catch(e){console.warn(e)}}
+async function agSeed(){const b=db.batch();AG_SEED.forEach((a,i)=>b.set(db.doc('agents/seed'+i),{...a,kind:'ai',on:true,at:Date.now()+i},{merge:true}));try{await b.commit()}catch(e){console.warn(e)}}
 function agMentions(text){const t=String(text||''),L=agList();return L.filter(a=>a.name&&t.includes('@'+a.name)).map(a=>a.id)}
 function agFileH(f){const u=h(f.url||''),img=/^image\//.test(f.type||'')||/\.(png|jpe?g|webp|gif)(\?|$)/i.test(f.url||''),vid=/^video\//.test(f.type||'');
   return img?`<a href="${u}" target="_blank" rel="noopener" class="ag-img"><img src="${u}" alt="${h(f.name||'صورة')}" loading="lazy"></a>`:vid?`<video src="${u}" controls preload="metadata" class="ag-img"></video>`:`<a href="${u}" target="_blank" rel="noopener" class="btn sm">📎 ${h(f.name||'ملف')}</a>`}
@@ -1343,7 +1343,7 @@ async function agRun(A,m){(S.agBusy??={})[m.id]=1;agPaint();const files=[];let p
       const res=[];for(const c of calls){const n=c.functionCall.name,a=c.functionCall.args||{};let out;
         try{if(n==='make_image'){const f=await agImage(a.prompt,a.edit?await getRefs():null,a.ratio);files.push(f);out={ok:true,note:'الصورة اتعملت واتبعتت في الجروب'}}
           else if(n==='propose_post'){const ac=aiFind(a.account||m.cname||'');post={cid:ac?.id||m.cid||'',cname:ac?.name||m.cname||'',d:/^\d{4}-\d\d-\d\d$/.test(a.date||'')?a.date:'',t:['ديزاين','ريل','ريالتي'].includes(a.type)?a.type:'ديزاين',idea:String(a.idea||'').slice(0,300),cap:String(a.caption||'').slice(0,3000)};out={ok:true}}
-          else out=await aiTool(n,a)}catch(e){console.warn(e);out={error:n==='make_image'?(e.j?.msg||e.message||'مقدرتش أعمل الصورة'):'حصلت مشكلة'};if(n==='make_image')err='مقدرتش أعمل الصورة: '+String(e.j?.msg||e.message||'').slice(0,160)}
+          else out=await aiTool(n,a)}catch(e){console.warn(e);out={error:n==='make_image'?(e.j?.msg||e.message||'مقدرتش أعمل الصورة'):'حصلت مشكلة'};if(n==='make_image'){const mm=String(e.j?.msg||e.message||'');err=/limit: 0|free_tier|billing/i.test(mm)?'🎨 توليد الصور محتاج تفعيل الدفع (Billing) على مفتاح Gemini من Google AI Studio. الوصف اللي فوق جاهز تديه للديزاينر لحد ما يتفعّل.':'مقدرتش أعمل الصورة: '+mm.slice(0,160);out={error:'توليد الصور مش متاح دلوقتي، اكتب وصف التصميم بالتفصيل بدل الصورة'}}}
         res.push({functionResponse:{...(c.functionCall.id?{id:c.functionCall.id}:{}),name:n,response:out}})}
       msgs.push({role:'user',parts:res})}}
   catch(e){console.warn(e);err=e.st===429?'عليه ضغط دلوقتي، جرّب كمان دقيقة.':'حصلت مشكلة في الرد، جرّب تاني.'}
