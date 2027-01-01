@@ -1197,7 +1197,7 @@ function vOffice(){ofPresSub();presBeat();if(S.fin)ofPubRoster();
   const rail=[ic('','مهامي','<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',askN,'ofTasks'),ic('','الشات','<path d="M4 5h16v11H9l-5 4z"/>',un,'fabChat'),ic('','الداتا','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','','dtOpen'),...(S.me?[ic('','إحصائياتي','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','','ofStats')]:[]),
     ...(S.fin?[ic('tn','للتيم','<path d="M12 3v4M5 10h14l-2 11H7z"/>','','ofTn'),ic('home','الإدارة','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),ic('pay','المرتبات','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),ic('set','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')]:[])].join('');
   return `<div class="o2-top"><div class="o2-brand"><img class="logo-l" src="/logo-l.png" alt="Pensell"><img class="logo-d" src="/logo-d.png" alt="Pensell"><b>المكتب</b><small>${dLong(today())}</small></div>
-    <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${isLead()?'<button class="btn sm" data-act="goDist">🗂 توزيع الأكونتات</button>':''}${S.fin?'<button class="btn sm" data-act="ofNewEmp">＋ موظف جديد</button>':''}</div></div>
+    <div class="o2-tb">${isLead()?`<div class="month"><button data-act="mPrev" aria-label="الشهر اللي فات">›</button><span>${mName(S.month)}</span><button data-act="mNext" aria-label="الشهر الجاي">‹</button></div>`:''}${S.fin?'<button class="btn sm" data-act="copyDist">🗂 وزّع من الشهر اللي فات</button>':''}${S.fin?'<button class="btn sm" data-act="ofNewEmp">＋ موظف جديد</button>':''}</div></div>
    <div class="o2-body"><div><div id="ofStage"></div><p class="o2-tip">👆 دوس على أي حتة في الأرض وشخصيتك تمشي لها، ودوس على رائد الفضاء علشان تكلّم بنسل الذكي</p></div><nav class="o2-rail" aria-label="الصفحات"><button class="o2-aib" data-act="aiOpen" aria-label="بنسل الذكي">${OFC_ASTRO_I(34)}<span>بنسل الذكي</span></button>${rail}</nav></div>
    ${ofAgenda()}${ofFeed()}${S.ai?.open?aiPanel():''}`}
 function ofMe(part){const x=vCheckin();if(part==='stats'){const m=x.match(/<!--S-->[\s\S]*?<!--\/S-->/g)||[];return m.length?`<div class="stack">${m.join('')}</div>`:'<p class="muted">مفيش إحصائيات لحسابك.</p>'}return x.replace(/<!--S-->[\s\S]*?<!--\/S-->/g,'')}
@@ -1460,7 +1460,7 @@ function render(){
   if(S.tab==='me'&&!S.va&&S.mode!=='client'&&offOK())S.tab='office';
   if(!S._ofLand&&S.mode!=='client'&&(S.fin||S.me)&&offOK()){S._ofLand=1;if(!location.hash||location.hash==='#office')S.tab='office'}
   document.getElementById('tabs').hidden=!tabs.length||S.tab==='chat';
-  if(S.tab!=='chat'&&!(S.tab==='dist'&&isLead())&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  if(S.tab!=='chat'&&tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   paintFab(un);
   document.getElementById('tabs').innerHTML=tabs.map(([k,nm])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${S.tab===k}">${nm}</button>`).join('');
   try{document.title=(un?`(${un}) `:'')+'Pensell Agency'}catch(_){}
@@ -2549,7 +2549,7 @@ function vDist(){
   const act=S.clients.filter(c=>c.active!==false);
   if(!act.length)return `<div class="panel empty"><h3>مفيش عملاء لسه</h3><p>${S.fin?'ضيف العملاء من تبويب «الأكونتات» الأول.':'الإدارة لسه ماضافتش عملاء.'}</p></div>`;
   const [yy,mo]=S.month.split('-').map(Number),dim=new Date(yy,mo,0).getDate();
-  return `<div class="stack"><div><button class="btn sm" data-act="tab" data-k="office">→ رجوع للمكتب</button></div><div class="row between"><h2>توزيع ${mName(S.month)}</h2>${!Object.keys(S.asg).length?`<button class="btn dark" data-act="copyDist">انقل توزيع الشهر اللي فات</button>`:''}</div>
+  return `<div class="stack"><div class="row between"><h2>توزيع ${mName(S.month)}</h2>${!Object.keys(S.asg).length?`<button class="btn dark" data-act="copyDist">انقل توزيع الشهر اللي فات</button>`:''}</div>
   <p class="small muted" style="margin:0">مين شغال على كل أكونت. كل موظف بيشوف أكونتاته في صفحته. لو كريتور أو ديزاينر اتغيّر في نص الشهر، دوس «كريتور تاني من يوم…» أو «ديزاينر تاني من يوم…» وحدد اليوم اللي بدأ فيه البديل. الأكونت بيظهر لكل واحد في أيامه بس، ونصيب الأكونت بيتقسم عليهم على حسب الشغل اللي كل واحد عمله.</p>
   ${act.map(c=>distCardH(c)).join('')}</div>`;
 }
@@ -3977,8 +3977,8 @@ document.addEventListener('click',async e=>{
     const doc={month:S.month,clientId:c,clientName:cl?.name||'',creator:d.creator.filter(x=>x.e),designers:dz,designer:dz[0]?.e||'',moderator:d.moderator||''};
     if(await save(()=>db.doc('assign/'+S.month+'_'+c).set(doc),'التوزيع اتحفظ')){S.asg[c]=doc;delete S.distDraft[c];document.activeElement?.blur();render();if(S.edit?.kind==='dist1')distSheet(c);rebuildMine().catch(err)}return}
   if(a==='copyDist'){b.disabled=true;const pm=prevMonth(S.month);const snap=await db.collection('assign').where('month','==',pm).get();let k=0;const bt=db.batch();
-    snap.docs.forEach(x=>{const p=x.data();const last=(p.creator||[]).slice(-1)[0];const lastD=dSegs(p).slice(-1)[0]?.e||'';const doc={month:S.month,clientId:p.clientId,clientName:p.clientName||'',creator:last?[{e:last.e,from:1}]:[],designers:lastD?[{e:lastD,from:1}]:[],designer:lastD,moderator:p.moderator||''};bt.set(db.doc('assign/'+S.month+'_'+p.clientId),doc);S.asg[p.clientId]=doc;k++});
-    if(!k){b.disabled=false;return toast('مفيش توزيع في الشهر اللي فات')}
+    snap.docs.forEach(x=>{const p=x.data();if(S.asg?.[p.clientId]||cli(p.clientId)?.active===false)return;const last=(Array.isArray(p.creator)?p.creator:[]).slice(-1)[0];const lastD=dSegs(p).slice(-1)[0]?.e||'';const doc={month:S.month,clientId:p.clientId,clientName:p.clientName||'',creator:last?[{e:last.e,from:1}]:[],designers:lastD?[{e:lastD,from:1}]:[],designer:lastD,moderator:p.moderator||''};bt.set(db.doc('assign/'+S.month+'_'+p.clientId),doc);S.asg[p.clientId]=doc;k++});
+    if(!k){b.disabled=false;return toast(snap.empty?'مفيش توزيع في الشهر اللي فات':'كل الأكونتات متوزعة الشهر ده خلاص')}
     if(await save(()=>bt.commit(),`اتنقل توزيع ${k} أكونت`))rebuildMine().catch(err);else b.disabled=false;return}
   if(a==='saveTasks'){b.disabled=true;const bt=db.batch();let k=0;const rem=[];const me=S.emps.find(e=>(e.email||'')===S.email);
     S.emps.filter(e=>!isOwnerEmp(e)).forEach(e=>{const ta=document.getElementById('tk_'+e.id);if(!ta)return;const lines=ta.value.split('\n').map(x=>x.trim()).filter(Boolean),msg=v('tm_'+e.id),old=S.tasks[e.id];
